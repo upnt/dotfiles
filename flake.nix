@@ -15,9 +15,13 @@
         "aarch64-darwin"
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+
+      # nixos/hosts/<name>/ をホストとして読み込む（ホスト名と同じ名前にする）
+      mkHost = name: nixpkgs.lib.nixosSystem { modules = [ ./nixos/hosts/${name} ]; };
+      hosts = builtins.attrNames (builtins.readDir ./nixos/hosts);
     in
     {
-      # NixOS 以外（Debian 系 / WSL / macOS）で `nix profile` から入れる共通パッケージ
+      # NixOS 以外（他の Linux / WSL / macOS）で `nix profile` から入れる共通パッケージ
       packages = forAllSystems (pkgs: {
         default = pkgs.buildEnv {
           name = "dotfiles-common";
@@ -25,25 +29,13 @@
         };
       });
 
-      # NixOS: 各マシンの /etc/nixos/flake.nix から読み込む（雛形は nixos/machine/flake.nix）
-      nixosModules.default = ./nixos;
+      # NixOS: `sudo nixos-rebuild switch --flake .`（ホスト名で自動的に選ばれる）
+      nixosConfigurations = nixpkgs.lib.genAttrs hosts mkHost;
 
-      # モジュールがビルドできるかを、ダミーのマシン設定で確かめる（`nix flake check`）
-      checks.x86_64-linux.nixos =
-        (nixpkgs.lib.nixosSystem {
-          modules = [
-            self.nixosModules.default
-            {
-              nixpkgs.hostPlatform = "x86_64-linux";
-              boot.loader.systemd-boot.enable = true;
-              fileSystems."/" = {
-                device = "/dev/disk/by-label/nixos";
-                fsType = "ext4";
-              };
-              system.stateVersion = "26.11";
-            }
-          ];
-        }).config.system.build.toplevel;
+      # `nix flake check` で全ホストをビルドする
+      checks.x86_64-linux = nixpkgs.lib.mapAttrs (
+        _: host: host.config.system.build.toplevel
+      ) self.nixosConfigurations;
 
       # TODO: darwinConfigurations（nix-darwin）
     };

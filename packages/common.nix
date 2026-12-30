@@ -4,6 +4,7 @@ pkgs:
 with pkgs;
 [
   # シェル・端末
+  zsh
   tmux
   fzf
   powershell

@@ -9,6 +9,19 @@ chcp 65001 | Out-Null
 
 $RepoDir = Split-Path -Parent $PSScriptRoot
 
+# リポジトリを最新にする（全マシンを同じ設定に揃える）
+if (-not $env:DOTFILES_NO_PULL) {
+    git -C $RepoDir rev-parse --abbrev-ref "@{u}" 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Output "Skipping git pull (no upstream branch)"
+    } elseif (git -C $RepoDir status --porcelain) {
+        Write-Output "Skipping git pull (uncommitted changes)"
+    } else {
+        Write-Output "Updating repository"
+        git -C $RepoDir pull --ff-only
+    }
+}
+
 Write-Output "Applying packages/windows.winget"
 winget configure -f (Join-Path $RepoDir "packages\windows.winget") --accept-configuration-agreements --disable-interactivity
 

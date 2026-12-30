@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule: [{ cron: "0 0 1 * *" }]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # NixOS の全ホストと共通パッケージをビルドする
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - name: nix flake check
+        run: nix flake check --print-build-logs
+      - name: Build common packages
+        run: nix build .#default --print-build-logs
+
+  # NixOS 以外の Linux で setup.sh を最初から実行する（GUI は除く）
+  linux:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:stable", "ubuntu:24.04", "fedora:latest", "archlinux:latest"]
+    container: ${{ matrix.image }}
+    steps:
+      - name: Prepare a non-root user with sudo
+        run: |
+          if command -v apt-get >/dev/null; then
+            apt-get update && apt-get install -y sudo git curl xz-utils ca-certificates passwd
+          elif command -v dnf >/dev/null; then
+            dnf install -y sudo git curl xz shadow-utils util-linux-user findutils
+          elif command -v pacman >/dev/null; then
+            pacman -Syu --noconfirm sudo git curl xz
+          fi
+          useradd -m -s /bin/bash tester
+          echo 'tester ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/tester
+      - uses: actions/checkout@v5
+      - name: Run setup.sh
+        run: |
+          cp -r "$GITHUB_WORKSPACE" /home/tester/dotfiles
+          chown -R tester /home/tester/dotfiles
+          sudo -u tester -H env DOTFILES_NO_GUI=1 DOTFILES_NO_PULL=1 \
+            /home/tester/dotfiles/bootstrap/setup.sh
+      - name: Check the result
+        run: |
+          sudo -u tester -H bash -lc 'command -v nvim tmux chezmoi zsh && test -f ~/.gitconfig'
+          getent passwd tester | grep -q '/zsh$'
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run setup.sh
+        run: DOTFILES_NO_PULL=1 ./bootstrap/setup.sh
+      - name: Check the result
+        run: |
+          test -x ~/.nix-profile/bin/nvim
+          test -f ~/.gitconfig
+
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate winget configuration
+        shell: pwsh
+        run: winget configure validate -f packages/windows.winget --disable-interactivity
+      - name: Apply dotfiles
+        shell: pwsh
+        run: |
+          winget install --id twpayne.chezmoi -e --source winget --accept-source-agreements --accept-package-agreements --disable-interactivity
+          $env:Path += ";$env:LOCALAPPDATA\Microsoft\WinGet\Links"
+          chezmoi init --apply --source $PWD
+          if (-not (Test-Path "$HOME\.gitconfig")) { exit 1 }

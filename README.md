@@ -1,8 +1,7 @@
 # dotfiles
 
 [![CodeQL](https://github.com/upnt/dotfiles/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/upnt/dotfiles/actions/workflows/github-code-scanning/codeql)
-[![Installation](https://github.com/upnt/dotfiles/actions/workflows/installation.yml/badge.svg)](https://github.com/upnt/dotfiles/actions/workflows/installation.yml)
-[![Health Check](https://github.com/upnt/dotfiles/actions/workflows/healthcheck.yml/badge.svg)](https://github.com/upnt/dotfiles/actions/workflows/healthcheck.yml)
+[![CI](https://github.com/upnt/dotfiles/actions/workflows/ci.yml/badge.svg)](https://github.com/upnt/dotfiles/actions/workflows/ci.yml)
 
 Packages are managed per OS (Nix / winget), and config files are placed by chezmoi.
 
@@ -11,7 +10,8 @@ Packages are managed per OS (Nix / winget), and config files are placed by chezm
 | Path | Role |
 |---|---|
 | `flake.nix`, `packages/common.nix`, `packages/fonts.nix` | Common CLI tools and fonts for Unix-like systems (Nix) |
-| `nixos/` | NixOS module (`nixosModules.default`) imported from each machine's `/etc/nixos/flake.nix`. Machine-specific settings stay in `/etc/nixos` |
+| `nixos/modules/` | NixOS settings shared by all hosts (`base.nix`) and by desktops (`desktop.nix`) |
+| `nixos/hosts/<hostname>/` | Per-machine NixOS settings: generated `hardware-configuration.nix` and a few lines (hostname, boot loader, keyboard layout, `stateVersion`) |
 | `packages/debian-gui.txt` | GUI applications for Debian family (apt) |
 | `packages/windows.winget` | Packages for Windows (`winget configure`) |
 | `bootstrap/` | Setup scripts (install packages, then apply dotfiles). Safe to re-run for updates |
@@ -23,6 +23,7 @@ Packages are managed per OS (Nix / winget), and config files are placed by chezm
 |---|---|---|
 | NixOS | Nix | Nix |
 | Debian / Ubuntu | Nix | apt |
+| Other Linux distributions | Nix | — |
 | WSL | Nix | — (use Windows) |
 | macOS | Nix | not yet configured (nix-darwin) |
 | Windows | winget | winget |
@@ -90,15 +91,23 @@ nix-shell -p git --run "git clone https://github.com/upnt/dotfiles ~/.local/shar
 ~/.local/share/chezmoi/bootstrap/setup.sh
 ```
 
-On the first run, the script creates `/etc/nixos/flake.nix`, which imports this repository's
-`nixosModules.default`, and stops. Reduce `/etc/nixos/configuration.nix` to machine-specific
-settings (hardware, boot loader, hostname, keyboard layout, `system.stateVersion`), switch once
-as instructed, then run the script again. Later runs update the `dotfiles` input and switch.
-
-#### Debian family / WSL / macOS
+For a new machine, create the user `shunsuke` in the installer, then pass a unique hostname.
+The script creates `nixos/hosts/<hostname>/` from `/etc/nixos` and switches to it; commit and
+push the new directory afterwards.
 
 ```bash
-sudo apt-get install -y git   # Debian family only, if git is missing
+~/.local/share/chezmoi/bootstrap/setup.sh --host <hostname>
+```
+
+Once pushed, every NixOS machine follows this repository's `flake.lock` through
+`system.autoUpgrade` (daily). Local changes that are not pushed are reverted on the next upgrade.
+
+#### Other Linux / WSL / macOS
+
+Requires `curl`, `git` and `xz` (installed automatically on the Debian family).
+
+```bash
+sudo apt-get install -y git   # Debian family, if git is missing
 git clone https://github.com/upnt/dotfiles ~/.local/share/chezmoi
 ~/.local/share/chezmoi/bootstrap/setup.sh
 ```

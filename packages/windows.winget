@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/configuration-dsc-schema/0.2
 # Windows で入れるパッケージ。`winget configure -f packages/windows.winget` で適用する。
 # Visual Studio はワークロードの指定が必要なため bootstrap/setup.ps1 で別に入れる。
+# CLI は packages/common.nix と同じ道具にそろえる（バージョンは winget の最新）。
 properties:
   configurationVersion: 0.2.0
   resources:
@@ -99,3 +100,7 @@ properties:
       id: bottom
       directives: { description: bottom }
       settings: { id: Clement.bottom, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: lazygit
+      directives: { description: lazygit }
+      settings: { id: JesseDuffield.lazygit, source: winget }
