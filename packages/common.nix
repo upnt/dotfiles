@@ -1,4 +1,4 @@
-# Unix 系（NixOS / Debian 系 / WSL / macOS）で共通の CLI とフォント。
+# Unix 系（NixOS / Debian 系 / WSL / macOS）で共通の CLI。フォントは fonts.nix。
 # NixOS 以外では `nix profile` で、NixOS では systemPackages として入れる。
 pkgs:
 with pkgs;
@@ -40,16 +40,13 @@ with pkgs;
   # dotfiles
   chezmoi
 
-  # フォント
-  udev-gothic-nf
-
   # エディタ（nvim のプラグイン）用の暫定サポート。
   # エディタ主導の開発環境生成の機構ができたら見直す。
   tree-sitter
   nodejs
   python3
 ]
-++ lib.optionals stdenv.isLinux [
+++ lib.optionals stdenv.hostPlatform.isLinux [
   xsel
   gcc
   gnumake

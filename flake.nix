@@ -2,7 +2,7 @@
   description = "upnt's dotfiles";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
   };
 
   outputs =
@@ -21,10 +21,17 @@
       packages = forAllSystems (pkgs: {
         default = pkgs.buildEnv {
           name = "dotfiles-common";
-          paths = import ./packages/common.nix pkgs;
+          paths = import ./packages/common.nix pkgs ++ import ./packages/fonts.nix pkgs;
         };
       });
 
-      # TODO: nixosConfigurations（NixOS）、darwinConfigurations（nix-darwin）
+      # NixOS: `sudo nixos-rebuild switch --flake .#<hostname>`
+      nixosConfigurations = {
+        nixos = nixpkgs.lib.nixosSystem {
+          modules = [ ./nixos/hosts/nixos/configuration.nix ];
+        };
+      };
+
+      # TODO: darwinConfigurations（nix-darwin）
     };
 }

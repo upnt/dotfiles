@@ -3,7 +3,7 @@
 #   1. OS ごとのパッケージを入れる
 #        Debian 系: apt（最低限 + GUI）→ Nix → packages/common.nix
 #        macOS    : Nix → packages/common.nix（nix-darwin は未対応）
-#        NixOS    : 何もしない（nixos-rebuild で管理する。未対応）
+#        NixOS    : nixos-rebuild switch（nixos/hosts/<hostname> がある場合）
 #   2. chezmoi で設定ファイルを置く
 set -euo pipefail
 
@@ -125,7 +125,14 @@ main() {
     install_common_packages
     ;;
   nixos)
-    log "NixOS: packages are managed by nixos-rebuild (not yet configured in this repo)"
+    local host
+    host="$(hostname)"
+    if [[ -d "$REPO_DIR/nixos/hosts/$host" ]]; then
+      log "Applying nixosConfigurations.$host"
+      sudo nixos-rebuild switch --flake "$REPO_DIR#$host"
+    else
+      log "NixOS: no configuration for host '$host' (add nixos/hosts/$host)"
+    fi
     ;;
   *)
     echo "Unsupported OS" >&2
