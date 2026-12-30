@@ -6,7 +6,7 @@
   };
 
   outputs =
-    { nixpkgs, ... }:
+    { self, nixpkgs, ... }:
     let
       systems = [
         "x86_64-linux"
@@ -25,12 +25,25 @@
         };
       });
 
-      # NixOS: `sudo nixos-rebuild switch --flake .#<hostname>`
-      nixosConfigurations = {
-        nixos = nixpkgs.lib.nixosSystem {
-          modules = [ ./nixos/hosts/nixos/configuration.nix ];
-        };
-      };
+      # NixOS: 各マシンの /etc/nixos/flake.nix から読み込む（雛形は nixos/machine/flake.nix）
+      nixosModules.default = ./nixos;
+
+      # モジュールがビルドできるかを、ダミーのマシン設定で確かめる（`nix flake check`）
+      checks.x86_64-linux.nixos =
+        (nixpkgs.lib.nixosSystem {
+          modules = [
+            self.nixosModules.default
+            {
+              nixpkgs.hostPlatform = "x86_64-linux";
+              boot.loader.systemd-boot.enable = true;
+              fileSystems."/" = {
+                device = "/dev/disk/by-label/nixos";
+                fsType = "ext4";
+              };
+              system.stateVersion = "26.11";
+            }
+          ];
+        }).config.system.build.toplevel;
 
       # TODO: darwinConfigurations（nix-darwin）
     };

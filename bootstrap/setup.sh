@@ -3,7 +3,7 @@
 #   1. OS ごとのパッケージを入れる
 #        Debian 系: apt（最低限 + GUI）→ Nix → packages/common.nix
 #        macOS    : Nix → packages/common.nix（nix-darwin は未対応）
-#        NixOS    : nixos-rebuild switch（nixos/hosts/<hostname> がある場合）
+#        NixOS    : /etc/nixos/flake.nix を置く（初回）→ nixos-rebuild switch
 #   2. chezmoi で設定ファイルを置く
 set -euo pipefail
 
@@ -87,6 +87,37 @@ install_common_packages() {
   fi
 }
 
+# マシン固有の設定は /etc/nixos に置き、/etc/nixos/flake.nix からこのリポジトリの
+# nixosModules.default を読み込む（リポジトリにはマシンの情報を入れない）。
+setup_nixos() {
+  local machine_flake=/etc/nixos/flake.nix
+  local nix_opts=(--option experimental-features "nix-command flakes")
+
+  if [[ ! -f "$machine_flake" ]]; then
+    local host
+    host="$(cat /proc/sys/kernel/hostname)"
+    log "Creating $machine_flake (host: $host)"
+    sed -e "s|@DOTFILES@|git+file://$REPO_DIR|" -e "s|@HOST@|$host|" \
+      "$REPO_DIR/nixos/machine/flake.nix" | sudo tee "$machine_flake" >/dev/null
+    cat <<EOF
+
+Next steps (only once for this machine):
+  1. Reduce /etc/nixos/configuration.nix to machine-specific settings
+     (hardware-configuration.nix import, boot loader, networking.hostName,
+      keyboard layout, system.stateVersion). The rest comes from this repository.
+  2. sudo nixos-rebuild switch ${nix_opts[*]@Q}
+  3. Re-run this script.
+
+EOF
+    return
+  fi
+
+  log "Updating dotfiles input of $machine_flake"
+  sudo nix "${nix_opts[@]}" flake update dotfiles --flake /etc/nixos
+  log "Applying NixOS configuration"
+  sudo nixos-rebuild switch "${nix_opts[@]}"
+}
+
 apply_dotfiles() {
   log "Applying dotfiles"
   local -a chezmoi
@@ -125,14 +156,7 @@ main() {
     install_common_packages
     ;;
   nixos)
-    local host
-    host="$(hostname)"
-    if [[ -d "$REPO_DIR/nixos/hosts/$host" ]]; then
-      log "Applying nixosConfigurations.$host"
-      sudo nixos-rebuild switch --flake "$REPO_DIR#$host"
-    else
-      log "NixOS: no configuration for host '$host' (add nixos/hosts/$host)"
-    fi
+    setup_nixos
     ;;
   *)
     echo "Unsupported OS" >&2

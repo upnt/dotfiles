@@ -1,24 +1,18 @@
-# ホスト "nixos" の設定。`sudo nixos-rebuild switch --flake .#nixos` で適用する。
+# 自分好みの NixOS 環境（nixosModules.default）。
+# マシン固有の設定（ハードウェア、ブートローダー、ホスト名、キーボード配列、stateVersion）は
+# 各マシンの /etc/nixos に置き、/etc/nixos/flake.nix からこのモジュールを読み込む。
 { pkgs, ... }:
 
 {
-  imports = [
-    ./hardware-configuration.nix
-  ];
-
-  # Use the systemd-boot EFI boot loader.
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
-
-  networking.hostName = "nixos";
-  networking.networkmanager.enable = true;
-
   # Nix
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"
   ];
   nixpkgs.config.allowUnfree = true;
+
+  # Network
+  networking.networkmanager.enable = true;
 
   # Locale
   time.timeZone = "Asia/Tokyo";
@@ -43,11 +37,6 @@
   # Desktop (GNOME)
   services.displayManager.gdm.enable = true;
   services.desktopManager.gnome.enable = true;
-  services.xserver.xkb = {
-    layout = "gb";
-    variant = "";
-  };
-  console.keyMap = "uk";
 
   # Printing
   services.printing.enable = true;
@@ -90,7 +79,7 @@
   };
 
   environment.systemPackages =
-    import ../../../packages/common.nix pkgs
+    import ../packages/common.nix pkgs
     ++ (with pkgs; [
       # GUI
       google-chrome
@@ -99,10 +88,5 @@
       claude-code
     ]);
 
-  fonts.packages = import ../../../packages/fonts.nix pkgs;
-
-  # This option defines the first version of NixOS you have installed on this particular machine.
-  # Do NOT change this value. See `man configuration.nix` or
-  # https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion .
-  system.stateVersion = "26.11";
+  fonts.packages = import ../packages/fonts.nix pkgs;
 }

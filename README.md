@@ -10,7 +10,8 @@ Packages are managed per OS (Nix / winget), and config files are placed by chezm
 
 | Path | Role |
 |---|---|
-| `flake.nix`, `packages/common.nix` | Common CLI tools and fonts for Unix-like systems (Nix) |
+| `flake.nix`, `packages/common.nix`, `packages/fonts.nix` | Common CLI tools and fonts for Unix-like systems (Nix) |
+| `nixos/` | NixOS module (`nixosModules.default`) imported from each machine's `/etc/nixos/flake.nix`. Machine-specific settings stay in `/etc/nixos` |
 | `packages/debian-gui.txt` | GUI applications for Debian family (apt) |
 | `packages/windows.winget` | Packages for Windows (`winget configure`) |
 | `bootstrap/` | Setup scripts (install packages, then apply dotfiles). Safe to re-run for updates |
@@ -20,7 +21,7 @@ Packages are managed per OS (Nix / winget), and config files are placed by chezm
 
 | OS | CLI | GUI |
 |---|---|---|
-| NixOS | Nix (not yet configured) | Nix (not yet configured) |
+| NixOS | Nix | Nix |
 | Debian / Ubuntu | Nix | apt |
 | WSL | Nix | — (use Windows) |
 | macOS | Nix | not yet configured (nix-darwin) |
@@ -79,6 +80,20 @@ Install-Module pure-pwsh
 - LINE
 - Slack
 - Zoom Workplace
+
+#### NixOS
+
+git is not installed by default, so clone with a temporary shell.
+
+```bash
+nix-shell -p git --run "git clone https://github.com/upnt/dotfiles ~/.local/share/chezmoi"
+~/.local/share/chezmoi/bootstrap/setup.sh
+```
+
+On the first run, the script creates `/etc/nixos/flake.nix`, which imports this repository's
+`nixosModules.default`, and stops. Reduce `/etc/nixos/configuration.nix` to machine-specific
+settings (hardware, boot loader, hostname, keyboard layout, `system.stateVersion`), switch once
+as instructed, then run the script again. Later runs update the `dotfiles` input and switch.
 
 #### Debian family / WSL / macOS
 
