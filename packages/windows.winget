@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/configuration-dsc-schema/0.2
 # Windows で入れるパッケージ。`winget configure -f packages/windows.winget` で適用する。
-# Visual Studio はワークロードの指定が必要なため bootstrap/setup.ps1 で別に入れる。
+# Visual Studio はワークロードの指定が必要なため別に入れる（README を参照）。
 # CLI は packages/common.nix と同じ道具にそろえる（バージョンは winget の最新）。
 properties:
   configurationVersion: 0.2.0

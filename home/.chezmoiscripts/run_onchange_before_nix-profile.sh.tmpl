@@ -1,0 +1,46 @@
+{{- /*
+  NixOS 以外（他の Linux / WSL / macOS）で、作業環境（packages/common.nix）を
+  リポジトリの flake.lock に追従させる。パッケージの一覧やロックが変わったときだけ実行される。
+  何を入れるかは Nix 側に宣言されていて、ここでは同期を依頼するだけ。
+*/ -}}
+{{- $enabled := eq .chezmoi.os "darwin" -}}
+{{- if eq .chezmoi.os "linux" -}}
+{{-   if ne .chezmoi.osRelease.id "nixos" -}}
+{{-     $enabled = true -}}
+{{-   end -}}
+{{- end -}}
+{{- if $enabled -}}
+#!/bin/bash
+# flake.nix:           {{ include (joinPath .chezmoi.workingTree "flake.nix") | sha256sum }}
+# flake.lock:          {{ include (joinPath .chezmoi.workingTree "flake.lock") | sha256sum }}
+# packages/common.nix: {{ include (joinPath .chezmoi.workingTree "packages/common.nix") | sha256sum }}
+# packages/fonts.nix:  {{ include (joinPath .chezmoi.workingTree "packages/fonts.nix") | sha256sum }}
+set -euo pipefail
+
+if ! command -v nix >/dev/null; then
+  echo "nix is not installed; skipping packages (see README)" >&2
+  exit 0
+fi
+
+flake={{ .chezmoi.workingTree | quote }}
+nix=(nix --extra-experimental-features "nix-command flakes")
+
+# 要素の名前は clone したディレクトリ名から付くので、ストアパスで探す
+# shellcheck disable=SC2016 # ${...} は Nix の式
+name="$(J="$("${nix[@]}" profile list --json)" "${nix[@]}" eval --impure --raw --expr '
+  let
+    els = (builtins.fromJSON (builtins.getEnv "J")).elements;
+    isOurs = n: builtins.any (p: builtins.match ".*-dotfiles-common" p != null) els.${n}.storePaths;
+    hits = builtins.filter isOurs (builtins.attrNames els);
+  in if hits == [ ] then "" else builtins.head hits')"
+
+if [[ -n "$name" ]]; then
+  echo "Upgrading packages/common.nix ($name)"
+  "${nix[@]}" profile upgrade "$name"
+else
+  echo "Installing packages/common.nix"
+  "${nix[@]}" profile install "$flake#default"
+fi
+
+if command -v fc-cache >/dev/null; then fc-cache -f >/dev/null || true; fi
+{{ end -}}

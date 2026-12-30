@@ -1,3 +1,3 @@
 # Debian 系（WSL 以外）で apt から入れる GUI アプリ。1 行に 1 パッケージ。
-# Google Chrome は公式の .deb で入れる（bootstrap/setup.sh を参照）。
+# Google Chrome は公式の .deb で入れる（README を参照）。
 alacritty

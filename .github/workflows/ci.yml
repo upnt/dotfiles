@@ -23,7 +23,7 @@ jobs:
       - name: Build common packages
         run: nix build .#default --print-build-logs
 
-  # NixOS 以外の Linux で setup.sh を最初から実行する（GUI は除く）
+  # NixOS 以外の Linux で、README の手順（ユーザーの層）を最初から実行する
   linux:
     runs-on: ubuntu-latest
     strategy:
@@ -32,35 +32,45 @@ jobs:
         image: ["debian:stable", "ubuntu:24.04", "fedora:latest", "archlinux:latest"]
     container: ${{ matrix.image }}
     steps:
-      - name: Prepare a non-root user with sudo
+      - name: System layer (packages and a non-root user)
         run: |
           if command -v apt-get >/dev/null; then
-            apt-get update && apt-get install -y sudo git curl xz-utils ca-certificates passwd
+            apt-get update && apt-get install -y sudo git curl xz-utils ca-certificates zsh
           elif command -v dnf >/dev/null; then
-            dnf install -y sudo git curl xz shadow-utils util-linux-user findutils
+            dnf install -y sudo git curl xz zsh findutils
           elif command -v pacman >/dev/null; then
-            pacman -Syu --noconfirm sudo git curl xz
+            pacman -Syu --noconfirm sudo git curl xz zsh
           fi
-          useradd -m -s /bin/bash tester
+          useradd -m -s "$(command -v zsh)" tester
           echo 'tester ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/tester
       - uses: actions/checkout@v5
-      - name: Run setup.sh
+      - name: Install Nix (single-user, no systemd in containers)
+        run: sudo -u tester -H bash -c 'sh <(curl -fsSL https://nixos.org/nix/install) --no-daemon --yes'
+      - name: User layer (chezmoi)
         run: |
           cp -r "$GITHUB_WORKSPACE" /home/tester/dotfiles
           chown -R tester /home/tester/dotfiles
-          sudo -u tester -H env DOTFILES_NO_GUI=1 DOTFILES_NO_PULL=1 \
-            /home/tester/dotfiles/bootstrap/setup.sh
+          sudo -u tester -H bash -c '
+            . ~/.nix-profile/etc/profile.d/nix.sh
+            nix --extra-experimental-features "nix-command flakes" run nixpkgs#chezmoi -- \
+              init --apply --source ~/dotfiles'
       - name: Check the result
         run: |
-          sudo -u tester -H bash -lc 'command -v nvim tmux chezmoi zsh && test -f ~/.gitconfig'
-          getent passwd tester | grep -q '/zsh$'
+          sudo -u tester -H bash -c '
+            . ~/.nix-profile/etc/profile.d/nix.sh
+            command -v nvim tmux chezmoi rg && test -f ~/.gitconfig && test -d ~/.config/nvim'
 
   macos:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Run setup.sh
-        run: DOTFILES_NO_PULL=1 ./bootstrap/setup.sh
+      - name: Install Nix
+        run: sh <(curl -fsSL https://nixos.org/nix/install) --daemon --yes
+      - name: User layer (chezmoi)
+        run: |
+          . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+          nix --extra-experimental-features "nix-command flakes" run nixpkgs#chezmoi -- \
+            init --apply --source "$PWD"
       - name: Check the result
         run: |
           test -x ~/.nix-profile/bin/nvim
@@ -73,7 +83,7 @@ jobs:
       - name: Validate winget configuration
         shell: pwsh
         run: winget configure validate -f packages/windows.winget --disable-interactivity
-      - name: Apply dotfiles
+      - name: User layer (chezmoi)
         shell: pwsh
         run: |
           winget install --id twpayne.chezmoi -e --source winget --accept-source-agreements --accept-package-agreements --disable-interactivity

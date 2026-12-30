@@ -3,8 +3,7 @@
 pkgs:
 with pkgs;
 [
-  # シェル・端末
-  zsh
+  # シェル・端末（zsh はログインシェルとして OS 側が用意する）
   tmux
   fzf
   powershell
