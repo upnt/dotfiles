@@ -63,7 +63,11 @@
   };
 
   # Containers（開発環境は Docker で用意する）
-  virtualisation.docker.enable = true;
+  # rootless のみ（root で動くデーモンや docker グループは使わない）
+  virtualisation.docker.rootless = {
+    enable = true;
+    setSocketVariable = true; # DOCKER_HOST をユーザーのソケットに向ける
+  };
 
   # User
   users.users."shunsuke" = {
@@ -72,7 +76,6 @@
     extraGroups = [
       "networkmanager"
       "wheel"
-      "docker"
     ];
   };
 
