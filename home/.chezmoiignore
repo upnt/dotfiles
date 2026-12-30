@@ -1,13 +1,5 @@
-# Ignore all scripts
-.chezmoiscripts/windows/*
-.chezmoiscripts/linux/*/*
-.chezmoiscripts/darwin/*
-
 {{- if eq .chezmoi.os "windows" }}
 # for windows
-
-!.chezmoiscripts/windows/*
-.latexmkrc
 .tmux.conf
 .local/
 .config/
@@ -15,31 +7,18 @@
 
 .zshenv
 .profile
-
 {{- end }}
-
 
 {{- if eq .chezmoi.os "linux" }}
 # for linux
-
 AppData/
-
-{{-   if (.chezmoi.osRelease.idLike | lower | contains "debian") }}
-# debian
-!.chezmoiscripts/linux/00_debian/*
-{{-   end }}
-{{-   if (.chezmoi.kernel.osrelease | lower | contains "microsoft") }}
-# wsl
-!.chezmoiscripts/linux/01_wsl/*
+{{-   if .chezmoi.kernel.osrelease | lower | contains "microsoft" }}
+# wsl (GUI は Windows 側を使う)
 .icons/
-{{-   else }}
-# gui
-!.chezmoiscripts/linux/01_flatpak/*
 {{-   end }}
-
 {{- end }}
 
 {{- if eq .chezmoi.os "darwin" }}
 # for macOS
-!.chezmoiscripts/darwin/*
+AppData/
 {{- end }}

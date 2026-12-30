@@ -23,10 +23,6 @@ if [[ -d /opt/go-1.12.3 ]]; then
     export PATH="$(go env GOPATH)/bin:$PATH"
 fi
 
-if [[ -d $HOME/.texlive/shims/bin ]]; then
-    export PATH="$PATH:$HOME/.texlive/shims/bin/x86_64-linux"
-fi
-
 if [[ -d /opt/boost ]] then
     export BOOST_HOME="/opt/boost"
     export PATH="${PATH}:${BOOST_HOME}/bin"
@@ -115,7 +111,5 @@ export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quo
 
 export LESS='-g -i -M -R -S -W -z-4 -x4'
 export EDITOR=nvim
-export BIBINPUTS="$BIBINPUTS:$HOME/.local/bib"
-export BSTINPUTS="$BSTINPUTS:$HOME/.local/bst"
 
 [[ -f "$HOME/.local/zsh_local/.zprofile" ]] && source "$HOME/.local/zsh_local/.zprofile"

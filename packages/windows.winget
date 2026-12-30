@@ -1,0 +1,101 @@
+# yaml-language-server: $schema=https://aka.ms/configuration-dsc-schema/0.2
+# Windows で入れるパッケージ。`winget configure -f packages/windows.winget` で適用する。
+# Visual Studio はワークロードの指定が必要なため bootstrap/setup.ps1 で別に入れる。
+properties:
+  configurationVersion: 0.2.0
+  resources:
+    # 基本
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: git
+      directives: { description: Git }
+      settings: { id: Git.Git, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: pwsh
+      directives: { description: PowerShell }
+      settings: { id: Microsoft.PowerShell, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: chezmoi
+      directives: { description: chezmoi }
+      settings: { id: twpayne.chezmoi, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: 7zip
+      directives: { description: 7-Zip }
+      settings: { id: 7zip.7zip, source: winget }
+
+    # GUI アプリ
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: chrome
+      directives: { description: Google Chrome }
+      settings: { id: Google.Chrome, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: firefox
+      directives: { description: Firefox }
+      settings: { id: Mozilla.Firefox.ja, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: thunderbird
+      directives: { description: Thunderbird }
+      settings: { id: Mozilla.Thunderbird.ja, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: devtoys
+      directives: { description: DevToys }
+      settings: { id: DevToys-app.DevToys, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: powertoys
+      directives: { description: PowerToys }
+      settings: { id: Microsoft.PowerToys, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: docker
+      directives: { description: Docker Desktop }
+      settings: { id: Docker.DockerDesktop, source: winget }
+
+    # エディタ
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: neovim
+      directives: { description: Neovim }
+      settings: { id: Neovim.Neovim, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: neovim-qt
+      directives: { description: Neovim Qt }
+      settings: { id: equalsraf.neovim-qt, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: vscode
+      directives: { description: Visual Studio Code }
+      settings: { id: Microsoft.VisualStudioCode, source: winget }
+
+    # CLI
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: gh
+      directives: { description: GitHub CLI }
+      settings: { id: GitHub.cli, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: fzf
+      directives: { description: fzf }
+      settings: { id: junegunn.fzf, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: jq
+      directives: { description: jq }
+      settings: { id: jqlang.jq, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: ripgrep
+      directives: { description: ripgrep }
+      settings: { id: BurntSushi.ripgrep.MSVC, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: fd
+      directives: { description: fd }
+      settings: { id: sharkdp.fd, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: bat
+      directives: { description: bat }
+      settings: { id: sharkdp.bat, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: lsd
+      directives: { description: lsd }
+      settings: { id: lsd-rs.lsd, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: delta
+      directives: { description: delta }
+      settings: { id: dandavison.delta, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: bottom
+      directives: { description: bottom }
+      settings: { id: Clement.bottom, source: winget }

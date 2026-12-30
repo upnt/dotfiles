@@ -4,25 +4,58 @@
 [![Installation](https://github.com/upnt/dotfiles/actions/workflows/installation.yml/badge.svg)](https://github.com/upnt/dotfiles/actions/workflows/installation.yml)
 [![Health Check](https://github.com/upnt/dotfiles/actions/workflows/healthcheck.yml/badge.svg)](https://github.com/upnt/dotfiles/actions/workflows/healthcheck.yml)
 
-Dotfiles managed by chezmoi
+Packages are managed per OS (Nix / winget), and config files are placed by chezmoi.
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `flake.nix`, `packages/common.nix` | Common CLI tools and fonts for Unix-like systems (Nix) |
+| `packages/debian-gui.txt` | GUI applications for Debian family (apt) |
+| `packages/windows.winget` | Packages for Windows (`winget configure`) |
+| `bootstrap/` | Setup scripts (install packages, then apply dotfiles). Safe to re-run for updates |
+| `home/` | Config files placed by chezmoi (no install scripts) |
 
 ## Support
 
-- [x] Debian (including WSL)
-- [x] Windows
-- [ ] macOS
+| OS | CLI | GUI |
+|---|---|---|
+| NixOS | Nix (not yet configured) | Nix (not yet configured) |
+| Debian / Ubuntu | Nix | apt |
+| WSL | Nix | — (use Windows) |
+| macOS | Nix | not yet configured (nix-darwin) |
+| Windows | winget | winget |
 
 ## Installation
 
-### Windows PowerShell
+There are two entry points.
+
+| Entry point | What it does |
+|---|---|
+| `chezmoi init --apply upnt` | Places config files only |
+| `bootstrap/setup.sh` / `bootstrap/setup.ps1` | Installs packages, then places config files (for a new machine). Safe to re-run for updates |
+
+### Config files only
+
+```bash
+sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply upnt
+```
+
+```powershell
+iex "&{$(irm 'https://get.chezmoi.io/ps1')} -- init --apply upnt"
+```
+
+### Full setup
+
+Clone this repository to chezmoi's default source directory, then run the setup script.
+
+#### Windows PowerShell (as Administrator)
 
 ```powershell
 Set-ExecutionPolicy RemoteSigned
 winget install Git.Git -s winget
-winget install Microsoft.Powershell -s winget
-iex "&{$(irm 'https://get.chezmoi.io/ps1')} -b '$HOME\.local\bin'"
 git clone https://github.com/upnt/dotfiles "$HOME\.local\share\chezmoi"
-& "$HOME\.local\bin\chezmoi" init
+& "$HOME\.local\share\chezmoi\bootstrap\setup.ps1"
 ```
 
 If you're a OneDrive user, simply add the following script to enhance your setup!
@@ -40,19 +73,19 @@ and install from the gallery
 Install-Module pure-pwsh
 ```
 
-#### Other effective applications (insufficient winget supports)
+##### Other effective applications (insufficient winget supports)
 
 - Discord
 - LINE
 - Slack
 - Zoom Workplace
 
-### Debian (including WSL)
+#### Debian family / WSL / macOS
 
 ```bash
-mkdir -p ~/.local
-cd ~/.local
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply upnt
+sudo apt-get install -y git   # Debian family only, if git is missing
+git clone https://github.com/upnt/dotfiles ~/.local/share/chezmoi
+~/.local/share/chezmoi/bootstrap/setup.sh
 ```
 
 ## Features
@@ -82,5 +115,4 @@ The development environment provides a consistent interface and workflow across 
   ![ui](./images/linux_ui.png)
 
 - [x] Git and GitHub cli
-- [x] Some compilers
 - [x] GUI applications for development (only Linux GUI)
