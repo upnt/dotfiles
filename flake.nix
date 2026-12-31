@@ -54,7 +54,7 @@
           cd ${./home}
           shellcheck -e SC1091 dot_profile dot_bashrc dot_bash_profile \
             dot_local/env.sh dot_local/aliases.sh \
-            dot_local/bash/dot_profile dot_local/bash/dot_bashrc dot_local/bash/dot_bash_aliases
+            dot_local/bash/dot_profile dot_local/bash/dot_bashrc
           touch $out
         '';
       };

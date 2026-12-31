@@ -1,48 +1,6 @@
-﻿# 置き換えても同じ引数で使えるものだけ置き換える（grep / find は rg / fd と引数が違うので残す。Unix の aliases.sh と同じ方針）
-$_HAS = @{}
-
-$oldPreference = $ErrorActionPreference
-foreach ($cmd in 'lsd', 'bat')
-{
-    $ErrorActionPreference = 'stop'
-    try {
-        if(Get-Command $cmd) {
-            $_HAS.add($cmd, $true)
-        }
-    }
-    catch {
-        $_HAS.add($cmd, $false)
-    }
-    finally {
-        $ErrorActionPreference = $oldPreference
-    }
-}
-
-if ( $_HAS['bat'] )
-{
-    Set-Alias -Name cat -Value bat -Option AllScope
-}
-
-if ( $_HAS['lsd'] )
-{
-    function _ls
-    {
-        lsd -l --blocks "git,name" $args
-    }
-    $null = (Set-Alias -Name ls -Value _ls -O AllScope)
-    function ll
-    {
-        lsd --long $args
-    }
-    function lt
-    {
-        lsd --tree $args
-    }
-    function la
-    {
-        lsd --all $args
-    }
-}
+# 標準のコマンド（ls, cat など）は置き換えない。新しい名前を足すだけにする（Unix の aliases.sh と同じ）
+function ll { lsd -l @args }
+function lt { lsd --tree --depth 2 @args }
 
 # ghq のリポジトリを fzf で選んで移動する（Unix の tm にあたる。Windows には tmux がないので移動だけ）
 function tm
@@ -53,10 +11,11 @@ function tm
     }
 }
 
-
 Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
 Set-PSReadLineKeyHandler -Key 'Ctrl+j' -Function HistorySearchForward
 Set-PSReadLineKeyHandler -Key 'Ctrl+k' -Function HistorySearchBackward
+
+$Env:FZF_DEFAULT_OPTS = '--style full'
 
 # 補完は同梱せず、入っている chezmoi 自身に生成させる（版のずれを防ぐ）
 if (Get-Command chezmoi -ErrorAction SilentlyContinue) {

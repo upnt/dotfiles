@@ -21,3 +21,8 @@ export LESS='-g -i -M -R -S -W -z-4 -x4'
 
 # colored GCC warnings and errors
 export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01'
+
+# fzf の設定（エイリアスでなく fzf 自身の環境変数に書く。tm などから呼ばれる fzf にも効く）
+export FZF_DEFAULT_OPTS='--style full'
+# シェルのキーバインド（Ctrl-R / Ctrl-T / Alt-C）と補完は、tmux の中ではポップアップで開く
+export FZF_TMUX_OPTS='-p 90%'

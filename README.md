@@ -217,7 +217,7 @@ The same CLI tools, shell and editor everywhere, pinned by `flake.lock`.
 
 Native Windows tools from winget, with the same CLI tools where they exist. For Unix tooling, use WSL.
 
-- PowerShell with pure-pwsh and the same aliases as on Unix; `tm` changes to a ghq repository (no tmux)
+- PowerShell with pure-pwsh and the same `ll` / `lt` as on Unix; `tm` changes to a ghq repository (no tmux)
 - Neovim (the same nvim-myastro commit as on Unix), Visual Studio Code, Visual Studio
 - Git with delta, GitHub CLI, lazygit
 

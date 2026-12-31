@@ -63,8 +63,7 @@ if [[ -n $_plugins ]]; then
 fi
 unset _plugins
 
-# エイリアス（bash と共通）。エイリアスは定義より後に読んだ関数の中でも展開されるので、
-# fzf やプラグインが `cat` や `fzf` を呼ぶところを置き換えないよう最後に読む
+# エイリアス（bash と共通）
 source "$HOME/.local/aliases.sh"
 
 [[ -f "$HOME/.local/zsh_local/.zshrc" ]] && source "$HOME/.local/zsh_local/.zshrc"
