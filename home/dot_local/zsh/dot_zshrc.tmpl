@@ -49,9 +49,6 @@ zstyle ':completion:*' verbose true
 zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*=0=01;31'
 zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
 
-# エイリアス（bash と共通）
-source "$HOME/.local/aliases.sh"
-
 # fzf のキーバインド（Ctrl-R / Ctrl-T / Alt-C）と補完。起動時に読まないとキーが使えない
 if (( $+commands[fzf] )); then
     source <(command fzf --zsh)
@@ -65,5 +62,9 @@ if [[ -n $_plugins ]]; then
     source "$_plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh"
 fi
 unset _plugins
+
+# エイリアス（bash と共通）。エイリアスは定義より後に読んだ関数の中でも展開されるので、
+# fzf やプラグインが `cat` や `fzf` を呼ぶところを置き換えないよう最後に読む
+source "$HOME/.local/aliases.sh"
 
 [[ -f "$HOME/.local/zsh_local/.zshrc" ]] && source "$HOME/.local/zsh_local/.zshrc"

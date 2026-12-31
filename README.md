@@ -65,6 +65,7 @@ git add nixos/hosts/<hostname>
 
 nixos-rebuild switch --sudo --flake .#<hostname> --option experimental-features "nix-command flakes"
 chezmoi init --apply
+gh auth login   # git uses gh for GitHub credentials (.gitconfig)
 ```
 
 Commit and push the new host. Machines are never updated automatically: see [Updates](#updates).
@@ -82,6 +83,7 @@ sh <(curl -fsSL https://nixos.org/nix/install) --daemon   # --no-daemon without 
 nix --extra-experimental-features "nix-command flakes" run nixpkgs#chezmoi -- init upnt
 nix --extra-experimental-features "nix-command flakes" profile add ~/.local/share/chezmoi
 chezmoi apply
+gh auth login   # git uses gh for GitHub credentials (.gitconfig)
 
 # GUI (once, Debian family except WSL). Needs Debian 13 / Ubuntu 26.04 or later: alacritty.toml uses
 # Alacritty 0.14+ keys, and older releases ship 0.13. apt is used rather than Nix so that the
@@ -101,6 +103,7 @@ sh <(curl -fsSL https://nixos.org/nix/install)
 nix --extra-experimental-features "nix-command flakes" run nixpkgs#chezmoi -- init upnt
 nix --extra-experimental-features "nix-command flakes" profile add ~/.local/share/chezmoi
 chezmoi apply
+gh auth login   # git uses gh for GitHub credentials (.gitconfig)
 ```
 
 macOS does not read fonts from `~/.nix-profile`. Copy them once, and again after the fonts in

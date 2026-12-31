@@ -85,5 +85,9 @@
 
     # エディタは他の OS と同じく Neovim（packages/common.nix）
     environment.variables.EDITOR = "nvim";
+
+    # Neovim の Mason が入れる LSP やフォーマッタ（clangd, lua-language-server, stylua など）は
+    # 一般的な Linux 向けにビルドされたバイナリで、NixOS ではそのままでは動かない
+    programs.nix-ld.enable = true;
   };
 }

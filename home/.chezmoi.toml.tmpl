@@ -12,9 +12,6 @@
 {{- $docs := output "powershell.exe" "-NoProfile" "-NonInteractive" "-Command" `$d = [Environment]::GetFolderPath('MyDocuments'); $h = [Environment]::GetFolderPath('UserProfile'); if ($d.StartsWith($h + '\', [StringComparison]::OrdinalIgnoreCase)) { $d.Substring($h.Length + 1).Replace('\', '/') } else { $d }` | trim }}
 [data]
 documentsDir = {{ $docs | quote }}
-
-[interpreters]
-ps1 = { command = "pwsh.exe", args = ["-NoLogo"] }
 {{- end }}
 
 [edit]

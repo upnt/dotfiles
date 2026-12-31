@@ -58,7 +58,6 @@ Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
 Set-PSReadLineKeyHandler -Key 'Ctrl+j' -Function HistorySearchForward
 Set-PSReadLineKeyHandler -Key 'Ctrl+k' -Function HistorySearchBackward
 
-$Env:GHQ_ROOT = "$HOME\workspace"
 # 補完は同梱せず、入っている chezmoi 自身に生成させる（版のずれを防ぐ）
 if (Get-Command chezmoi -ErrorAction SilentlyContinue) {
     chezmoi completion powershell | Out-String | Invoke-Expression

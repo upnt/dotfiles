@@ -45,7 +45,8 @@
       lintChecks = pkgs: {
         format = pkgs.runCommand "check-format" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
           cd ${./.}
-          find . -name '*.nix' -exec nixfmt --check {} +
+          # hardware-configuration.nix は nixos-generate-config が作ったまま置く（整形しない）
+          find . -name '*.nix' ! -name hardware-configuration.nix -exec nixfmt --check {} +
           touch $out
         '';
         shellcheck = pkgs.runCommand "check-shellcheck" { nativeBuildInputs = [ pkgs.shellcheck ]; } ''
@@ -93,7 +94,12 @@
       nixosConfigurations = lib.mapAttrs mkHost hosts;
 
       # `nix fmt` で *.nix を整形する
-      formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
+      formatter = forAllSystems (
+        pkgs:
+        pkgs.nixfmt-tree.override {
+          settings.formatter.nixfmt.excludes = [ "**/hardware-configuration.nix" ];
+        }
+      );
 
       # `nix flake check`: 書式と shellcheck、x86_64-linux では全ホストのビルド
       checks = forAllSystems (

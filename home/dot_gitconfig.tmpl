@@ -18,8 +18,10 @@
 [init]
 	defaultBranch = main
 
-# `ghq get <repo>` で owner を省いたときの owner
+# ghq: リポジトリの置き場所と、`ghq get <repo>` で owner を省いたときの owner。
+# 環境変数（GHQ_ROOT）でなくここに書くと、シェルから起動しないプログラムや Windows でも同じになる
 [ghq]
+	root = ~/workspace
 	user = upnt
 
 [diff]
