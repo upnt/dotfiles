@@ -1,11 +1,13 @@
 [general]
 import = [
-"~/.config/alacritty/themes/monokai_pro.toml"
+  # テーマは Nix の alacritty-theme（packages/shell-plugins.nix）から読む
+  "{{ template "nix-share" . }}/alacritty-themes/monokai_pro.toml"
 ]
 
 [terminal.shell]
-program = "/bin/zsh"
-args = ["-l"]
+# zsh の場所は OS ごとに違う（NixOS に /bin/zsh はない）ので PATH から探す
+program = "/usr/bin/env"
+args = ["zsh", "-l"]
 
 [env]
 term = "xterm-256color"

@@ -1,2 +1,3 @@
+# ログインシェルから読まれる（bash は ~/.bash_profile がないのでこれを読む）。実体は ~/.local/bash/.profile。
 export BDOTDIR="$HOME/.local/bash"
-source "$BDOTDIR/.profile"
+. "$BDOTDIR/.profile"

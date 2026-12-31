@@ -7,6 +7,7 @@
 
 .zshenv
 .profile
+.bashrc
 {{- end }}
 
 {{- if eq .chezmoi.os "linux" }}

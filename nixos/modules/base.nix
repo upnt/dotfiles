@@ -1,21 +1,14 @@
 # すべての NixOS ホストで使う設定。
 {
-  config,
   lib,
   pkgs,
+  user,
   ...
 }:
 
-let
-  user = config.dotfiles.user;
-in
+# user はホストごとに flake.nix の hosts から渡される（{ name, fullName }）。
+# インストール時に同じ名前のユーザーを作成しておく。
 {
-  options.dotfiles.user = lib.mkOption {
-    type = lib.types.str;
-    default = "shunsuke";
-    description = "メインのユーザー名（インストール時に同じ名前で作成しておく）";
-  };
-
   config = {
     # Nix
     nix.settings.experimental-features = [
@@ -24,12 +17,8 @@ in
     ];
     nixpkgs.config.allowUnfree = true;
 
-    # 全マシンをリポジトリの flake.lock に追従させる（手元での変更は次の実行で戻る）
-    system.autoUpgrade = {
-      enable = true;
-      flake = "github:upnt/dotfiles";
-      dates = "daily";
-    };
+    # 自動更新はしない。flake.lock の更新は手動で実行するワークフローが PR を作り（.github/workflows/update-flake-lock.yml）、
+    # マージ後に各マシンで `sudo nixos-rebuild switch --flake .` を実行して適用する。
 
     # Network
     networking.networkmanager.enable = true;
@@ -57,10 +46,15 @@ in
     };
 
     # User
-    programs.zsh.enable = true;
-    users.users.${user} = {
+    programs.zsh = {
+      enable = true;
+      # 補完とプロンプトは ~/.zshrc（chezmoi）で設定する。ここでも行うと compinit が二重に走る
+      enableCompletion = false;
+      promptInit = "";
+    };
+    users.users.${user.name} = {
       isNormalUser = true;
-      description = "Shunsuke Tsukiyama";
+      description = user.fullName;
       shell = pkgs.zsh;
       extraGroups = [
         "networkmanager"
@@ -69,12 +63,14 @@ in
     };
 
     # Packages（他の OS と共通の作業環境）
-    environment.systemPackages = import ../../packages/common.nix pkgs ++ [ pkgs.claude-code ];
+    environment.systemPackages = import ../../packages/common.nix pkgs ++ [
+      (import ../../packages/shell-plugins.nix pkgs)
+    ];
+    # shell-plugins.nix を /run/current-system/sw/share/dotfiles に出す
+    environment.pathsToLink = [ "/share/dotfiles" ];
     fonts.packages = import ../../packages/fonts.nix pkgs;
 
-    programs.vim = {
-      enable = true;
-      defaultEditor = true;
-    };
+    # エディタは他の OS と同じく Neovim（packages/common.nix）
+    environment.variables.EDITOR = "nvim";
   };
 }

@@ -1,0 +1,25 @@
+name: Update flake.lock
+
+# 好きなときに Actions タブの "Run workflow" から実行し、flake.lock を更新する PR を作る。
+# PR の CI（ci.yml）は承認待ちになるので、PR の "Approve workflows to run" を押して動かし、
+# 通ったらマージする。各マシンへの適用は手動（README の Updates を参照）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - uses: DeterminateSystems/update-flake-lock@v29
+        with:
+          # 既定の GITHUB_TOKEN で作った PR では CI が承認待ちになる。
+          # FLAKE_UPDATE_TOKEN（個人アクセストークン）を登録すれば承認なしで動く（任意）。
+          token: ${{ secrets.FLAKE_UPDATE_TOKEN || github.token }}
+          pr-title: "flake.lock: Update"
+          pr-labels: dependencies

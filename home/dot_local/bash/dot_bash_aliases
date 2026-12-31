@@ -1,5 +1,5 @@
 # enable color support of ls and also add handy aliases
-if [ -x /usr/bin/dircolors ]; then
+if command -v dircolors >/dev/null 2>&1; then
   if [ -r ~/.dircolors ]; then
     eval "$(dircolors -b ~/.dircolors)"
   else
@@ -66,45 +66,16 @@ else
   alias la='ls -A'
 fi
 
-if type "fzf-tmux -p" >/dev/null 2>&1; then
-  alias fzf="fzf --tmux 90% --style full"
-fi
-
+# fdiff / gclone / ftm は ~/.local/bin のスクリプトを使う
 if type "fzf" >/dev/null 2>&1; then
+  alias fzf="fzf --tmux 90% --style full"
+
   function fe {
-    local file=$(find . -t f -p --hidden --exclude=".git/" --color=always |
-      sed -e 's#\\#/#g' |
-      fzf --ansi --reverse --preview 'bat --color=always {}' --preview-window=up:60%)
+    local file
+    file=$(command fd -t f --hidden --exclude=".git/" --color=always |
+      command fzf --ansi --reverse --preview 'bat --color=always {}' --preview-window=up:60%)
     if [ -n "$file" ]; then
-      $EDITOR $file
+      "$EDITOR" "$file"
     fi
   }
-
-  function fdiff {
-    local file=$(find . -t f -p --hidden --color=always --exclude=".git/" |
-      sed -e 's#\\#/#g' |
-      fzf --ansi --reverse --preview "git diff $@ {}" --preview-window=up:60%)
-    if [ -n "$file" ]; then
-      git diff $@ $file
-    fi
-  }
-
-  function gclone {
-    local repos=$(gh repo list --json "nameWithOwner" | jq -r '.[]["nameWithOwner"]')
-    if [ "$1" = "-a" ] || [ "$1" = "--all" ]; then
-      for i in $(gh org list); do
-        local buf=$(gh repo list $i --json "nameWithOwner" | jq -r '.[]["nameWithOwner"]')
-        if [ ! "$buf" = "" ]; then
-          repos="${repos}\n${buf}"
-        fi
-      done
-    fi
-    local repo=$(echo $repos | fzf --ansi --reverse | cut -f 1)
-    if [ ! "$repo" = "" ]; then
-      gh repo clone "$repo" $@
-    fi
-    echo $repo
-  }
-
-  alias ftm=ghux
 fi

@@ -1,20 +1,12 @@
-{{ if eq .chezmoi.os "windows" }}
-
+{{- /*
+  自分の Neovim の設定。手元で編集して push するリポジトリなので、版は固定せず git clone のまま置く。
+  zsh / tmux のプラグインは Nix（packages/shell-plugins.nix）で入れる。
+*/ -}}
+{{ if eq .chezmoi.os "windows" -}}
 ["AppData/Local/nvim"]
-type = "git-repo"
-url = "https://github.com/upnt/nvim-myastro"
-refreshPeriod = "24h"
-
-{{ else }}
-
-[".tmux/plugins/tpm"]
-type = "git-repo"
-url = "https://github.com/tmux-plugins/tpm"
-refreshPeriod = "168h"
-
+{{- else -}}
 [".config/nvim"]
+{{- end }}
 type = "git-repo"
 url = "https://github.com/upnt/nvim-myastro"
 refreshPeriod = "24h"
-
-{{ end }}

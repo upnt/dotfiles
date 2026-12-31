@@ -104,3 +104,11 @@ properties:
       id: lazygit
       directives: { description: lazygit }
       settings: { id: JesseDuffield.lazygit, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: ghq
+      directives: { description: ghq }
+      settings: { id: x-motemen.ghq, source: winget }
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: claude-code
+      directives: { description: Claude Code }
+      settings: { id: Anthropic.ClaudeCode, source: winget }

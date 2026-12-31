@@ -1,16 +1,15 @@
-#!/bin/zsh
-local repos=`gh repo list --json "nameWithOwner" | jq -r '.[]["nameWithOwner"]'`
-if [ "$1" = "-a" ] || [ "$1" = "--all" ]; then
-    for i in `gh org list`
-    do
-        local buf=`gh repo list $i --json "nameWithOwner" | jq -r '.[]["nameWithOwner"]'`
-        if [ ! "$buf" = "" ]; then
-            repos="${repos}\n${buf}"
-        fi
+#!/usr/bin/env zsh
+# 自分（-a/--all なら所属組織も）のリポジトリを fzf で選んで clone し、名前を出力する。
+# 残りの引数は gh repo clone に渡す。
+repos=(${(f)"$(gh repo list --json nameWithOwner --jq '.[].nameWithOwner')"})
+if [[ ${1:-} == -a || ${1:-} == --all ]]; then
+    shift
+    for org in ${(f)"$(gh org list)"}; do
+        repos+=(${(f)"$(gh repo list "$org" --json nameWithOwner --jq '.[].nameWithOwner')"})
     done
 fi
-local repo=`echo $repos | fzf --ansi | cut -f 1`
-if [ ! "$repo" = "" ]; then
-    gh repo clone "$repo" $@
+repo=$(printf "%s\n" "${repos[@]}" | fzf --ansi)
+if [[ -n $repo ]]; then
+    gh repo clone "$repo" "$@" >&2
+    print -r -- "$repo"
 fi
-echo $repo

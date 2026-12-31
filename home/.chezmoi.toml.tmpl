@@ -1,0 +1,20 @@
+{{- /*
+  chezmoi 自身の設定（~/.config/chezmoi/chezmoi.toml）の雛形。`chezmoi init` で生成される。
+  .chezmoiroot が home なので、この場所に置かないと読まれない。
+*/ -}}
+{{- if eq .chezmoi.os "windows" }}
+[interpreters]
+ps1 = { command = "pwsh.exe", args = ["-NoLogo"] }
+{{- end }}
+
+[edit]
+command = "nvim"
+
+[merge]
+command = "nvim"
+args = ["-d", "{{ "{{" }} .Destination {{ "}}" }}", "{{ "{{" }} .Source {{ "}}" }}", "{{ "{{" }} .Target {{ "}}" }}"]
+
+# 組み込みの diff（git 形式）を delta で表示する
+[diff]
+pager = "delta"
+exclude = ["scripts"]

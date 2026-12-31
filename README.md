@@ -10,11 +10,12 @@ Packages are managed per OS (Nix / winget), and config files are placed by chezm
 | Path | Role |
 |---|---|
 | `flake.nix`, `packages/common.nix`, `packages/fonts.nix` | Common CLI tools and fonts for Unix-like systems (Nix) |
+| `packages/shell-plugins.nix` | zsh / tmux plugins and alacritty themes, pinned by `flake.lock` and referenced from the config files |
 | `nixos/modules/` | NixOS settings shared by all hosts (`base.nix`) and by desktops (`desktop.nix`) |
-| `nixos/hosts/<hostname>/` | Per-machine NixOS settings: generated `hardware-configuration.nix` and a few lines (hostname, boot loader, keyboard layout, `stateVersion`) |
+| `nixos/hosts/<hostname>/` | Per-machine NixOS settings: generated `hardware-configuration.nix` and a few lines (boot loader, keyboard layout, `stateVersion`). The host list itself, with each host's user, is `hosts` in `flake.nix` |
 | `packages/debian-gui.txt` | GUI applications for Debian family (apt) |
 | `packages/windows.winget` | Packages for Windows (`winget configure`) |
-| `home/` | Config files placed by chezmoi. Its only script keeps the Nix profile in sync with `flake.lock` on non-NixOS systems |
+| `home/` | Config files placed by chezmoi (no scripts: chezmoi does not install packages) |
 
 ## Support
 
@@ -29,19 +30,21 @@ Packages are managed per OS (Nix / winget), and config files are placed by chezm
 
 ## Setup
 
-The setup is split into two layers.
+The setup is split into layers. Each layer is applied by its own explicit command;
+chezmoi only places config files.
 
 | Layer | Contents | How | When |
 |---|---|---|---|
-| System | OS settings, system-wide apps, Nix itself, login shell | NixOS / `winget configure` / the one-time commands below (needs sudo or UAC) | Once per machine (NixOS updates itself daily) |
-| User | CLI tools (`packages/common.nix`), config files | `chezmoi` (no sudo) | Any time |
+| System | OS settings, system-wide apps, Nix itself, login shell | NixOS / `winget configure` / the one-time commands below (needs sudo or UAC) | Once per machine (then on each update, see below) |
+| User packages | CLI tools and plugins (`packages/*.nix`) on non-NixOS | `nix profile` (no sudo) | When `flake.lock` or `packages/` changes |
+| Config files | `home/` | `chezmoi` (no sudo) | Any time |
 
 ### New machine
 
 #### NixOS
 
-Create the user `shunsuke` in the installer. git is not installed by default, so clone with a
-temporary shell. If the machine is not in `nixos/hosts/` yet, add it first with a unique hostname.
+Create your user in the installer (any name). git is not installed by default, so clone with a
+temporary shell. If the machine is not in `flake.nix` yet, add it first with a unique hostname.
 
 ```bash
 nix-shell -p git --run "git clone https://github.com/upnt/dotfiles ~/.local/share/chezmoi"
@@ -51,16 +54,15 @@ cd ~/.local/share/chezmoi
 mkdir nixos/hosts/<hostname>
 cp /etc/nixos/hardware-configuration.nix nixos/hosts/<hostname>/
 cp nixos/hosts/workstation/default.nix nixos/hosts/<hostname>/
-# then edit hostName, keyboard layout and stateVersion (see /etc/nixos/configuration.nix)
+# then edit keyboard layout and stateVersion (see /etc/nixos/configuration.nix),
+# and add `<hostname>.user = { name = "<user>"; fullName = "..."; };` to `hosts` in flake.nix
 git add nixos/hosts/<hostname>
 
 nixos-rebuild switch --sudo --flake .#<hostname> --option experimental-features "nix-command flakes"
 chezmoi init --apply
 ```
 
-Commit and push the new host. After that, every NixOS machine follows this repository's
-`flake.lock` through `system.autoUpgrade` (daily). Local changes that are not pushed are reverted
-on the next upgrade.
+Commit and push the new host. Machines are never updated automatically: see [Updates](#updates).
 
 #### Other Linux / WSL
 
@@ -71,8 +73,10 @@ sudo chsh -s /usr/bin/zsh "$USER"
 sh <(curl -fsSL https://nixos.org/nix/install) --daemon   # --no-daemon without systemd
 # open a new shell so that `nix` is on PATH
 
-# User (installs packages/common.nix through Nix, then places config files)
-nix --extra-experimental-features "nix-command flakes" run nixpkgs#chezmoi -- init --apply upnt
+# User: clone to ~/.local/share/chezmoi, install packages/*.nix from that clone, then place config files
+nix --extra-experimental-features "nix-command flakes" run nixpkgs#chezmoi -- init upnt
+nix --extra-experimental-features "nix-command flakes" profile add ~/.local/share/chezmoi
+chezmoi apply
 
 # GUI (once, Debian family except WSL)
 sudo apt-get install -y $(grep -vE '^\s*(#|$)' ~/.local/share/chezmoi/packages/debian-gui.txt)
@@ -87,7 +91,9 @@ zsh is already the default login shell.
 ```bash
 sh <(curl -fsSL https://nixos.org/nix/install)
 # open a new shell so that `nix` is on PATH
-nix --extra-experimental-features "nix-command flakes" run nixpkgs#chezmoi -- init --apply upnt
+nix --extra-experimental-features "nix-command flakes" run nixpkgs#chezmoi -- init upnt
+nix --extra-experimental-features "nix-command flakes" profile add ~/.local/share/chezmoi
+chezmoi apply
 ```
 
 #### Windows
@@ -129,13 +135,30 @@ Other effective applications (insufficient winget supports):
 
 ### Updates
 
-| OS | System | User |
-|---|---|---|
-| NixOS | automatic (`system.autoUpgrade`, daily) | `chezmoi update` |
-| Other Linux / WSL / macOS | OS's own updater | `chezmoi update` (also syncs Nix packages when `flake.lock` changes) |
-| Windows | `winget configure -f ...` / `winget upgrade --all` | `chezmoi update` |
+| OS | System | User packages | Config files |
+|---|---|---|---|
+Versions are pinned by `flake.lock`. To update them, whenever you like:
 
-To update versions everywhere, run `nix flake update` in this repository, commit and push.
+1. Actions → *Update flake.lock* → *Run workflow*
+   ([`update-flake-lock.yml`](.github/workflows/update-flake-lock.yml)). It opens a pull request.
+2. On the pull request, press *Approve workflows to run*. CI builds every NixOS host and the common packages.
+3. Merge it when CI passes. Nothing reaches a machine until you apply it there:
+
+| OS | System | User packages | Config files |
+|---|---|---|---|
+| NixOS | `sudo nixos-rebuild switch --flake ~/.local/share/chezmoi` after `chezmoi update` | (part of the system) | `chezmoi update` |
+| Other Linux / WSL / macOS | OS's own updater | `nix profile upgrade --all` after `chezmoi update` | `chezmoi update` |
+| Windows | `winget configure -f ...` / `winget upgrade --all` | (part of the system) | `chezmoi update` |
+
+`chezmoi update` pulls the clone in `~/.local/share/chezmoi`; `nixos-rebuild` and
+`nix profile upgrade` then build from that clone, so everything stays on the same commit.
+To update by hand instead, run `nix flake update` in this repository, commit and push.
+
+The workflow uses the default `GITHUB_TOKEN`, which needs *Settings → Actions → General →
+Allow GitHub Actions to create and approve pull requests*. GitHub holds CI on pull requests made with
+that token until someone approves it (step 2). To skip that step, add a repository secret
+`FLAKE_UPDATE_TOKEN` (a fine-grained personal access token with *Contents* and *Pull requests* set to
+read and write); the workflow uses it when present.
 
 ## Features
 

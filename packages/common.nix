@@ -40,6 +40,9 @@ with pkgs;
   # dotfiles
   chezmoi
 
+  # AI（unfree。flake.nix で allowUnfree にしている）
+  claude-code
+
   # エディタ（nvim のプラグイン）用の暫定サポート。
   # エディタ主導の開発環境生成の機構ができたら見直す。
   tree-sitter
@@ -48,6 +51,7 @@ with pkgs;
 ]
 ++ lib.optionals stdenv.hostPlatform.isLinux [
   xsel
+  wl-clipboard # tmux の copy-command（Wayland）
   gcc
   gnumake
 ]

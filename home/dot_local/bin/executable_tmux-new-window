@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/usr/bin/env zsh
 emulate -L zsh
 set -euo pipefail
 
@@ -13,7 +13,7 @@ _project_list=()
 if (type gclone &>/dev/null); then
     _project_list+=("  [create] clone from github")
 fi
-_project_list=("  [create] new repository")
+_project_list+=("  [create] new repository")
 while read -r line; do
     IFS=" " read -r _tmp _dir <<<"$line"
     _dir="$(eval echo "$_dir")"
@@ -36,8 +36,8 @@ done < <(ghq list | sort -r)
 IFS=$'\n'
 project_list="${_project_list[*]}"
 
-_alias=$(echo "$project_list" | fzf --tmux 90% --style full --preview='tree -d -L 3 $(__ftm_parse ${"$(echo {})":2} | cut -d"," -f2) | head -n 50')
-fzf_status=$?
+_alias=$(echo "$project_list" | fzf --tmux 90% --style full --preview='tree -d -L 3 $(__ftm_parse ${"$(echo {})":2} | cut -d"," -f2) | head -n 50') && fzf_status=0 || fzf_status=$?
+# （set -e のもとでも、fzf をキャンセルしたときに下の分岐まで来るようにしている）
 if ((fzf_status != 0)); then
     if [[ ! -o interactive ]]; then
         exec "${SHELL:-/bin/zsh}" -l
@@ -46,15 +46,15 @@ if ((fzf_status != 0)); then
 fi
 _alias=${_alias:2}
 
-if (echo "${_alias}" | /usr/bin/grep -E "^\[create\]" &>/dev/null); then
-    if (echo "${_alias}" | /usr/bin/grep -E "github" &>/dev/null); then
+if [[ $_alias == '[create]'* ]]; then
+    if [[ $_alias == *github* ]]; then
         cd "$(ghq root)"
         project_name=$(gclone)
         cd - &>/dev/null
         project_name=${project_name##*/}
         project_dir=$(ghq root)/$project_name
     else
-        read -r -p "project name: " project_name
+        read -r "project_name?project name: "
         project_dir=$(ghq root)/$project_name
         if [ ! -d "$project_dir" ]; then
             mkdir "$project_dir"
@@ -68,8 +68,7 @@ else
 fi
 
 if [[ -z $project_name ]]; then
-    [[ -n $CURSOR ]] && zle redisplay
-    return 1
+    exit 1
 fi
 
 # if you in tmux sesion

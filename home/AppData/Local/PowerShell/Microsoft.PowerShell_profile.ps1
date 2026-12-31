@@ -58,25 +58,21 @@ function gclone
         [string[]]$extraArgs = @()
     )
 
-    $repos = (gh repo list --json "nameWithOwner" | jq -r '.[]["nameWithOwner"]')
+    # 自分（-a/--all なら所属組織も）のリポジトリを fzf で選んで clone し、名前を返す
+    $repos = @(gh repo list --json nameWithOwner --jq '.[].nameWithOwner')
     if ( ( $option -eq "-a" ) -or ( $option -eq "--all" ) )
     {
-        foreach ($i in (gh org list) )
+        foreach ($org in (gh org list) )
         {
-            $buf = (gh repo list $i --json "nameWithOwner" | jq -r '.[]["nameWithOwner"]')
-            if ( -not ($buf -eq "") )
-            {
-                $repos = "$repos\n$buf"
-            }
+            $repos += @(gh repo list $org --json nameWithOwner --jq '.[].nameWithOwner')
         }
     }
 
-    # $repo = (Write-Output $repos | fzf --ansi --reverse--preview='tree -d -L 3 (_ftm_parse (Write-Output {}).Substring(2)) | head -n 50')
-    # $repo = (Write-Output $repos | fzf --ansi --reverse--preview='Write-Output {}')
-    # $repo = (Write-Output $repos | fzf --ansi --reverse--preview='tree -d -L 3 $(_ftm_parse ${"$(echo {})":2} | cut -d"," -f2) | head -n 50')
-    if ( -not ($repo -eq "" ) )
+    $repo = $repos | Where-Object { $_ } | fzf --ansi --reverse
+    if ( $repo )
     {
-        gh repo clone $repo $extraArgs
+        gh repo clone $repo @extraArgs | Out-Host
+        return $repo
     }
 }
 
@@ -194,7 +190,7 @@ function ftm
 	    if (-not $projectName) {
 		    return
 	    }
-            $projectName = $projectName.Split('\')[-1]
+            $projectName = $projectName.Split('/')[-1]
             $projectDir = Join-Path (ghq root) $projectName
         } else
         {

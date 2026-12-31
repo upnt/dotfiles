@@ -11,6 +11,11 @@ esac
 # append to the history file, don't overwrite it
 shopt -s histappend
 
+# 重複と空白で始まる行は履歴に残さない
+HISTCONTROL=ignoreboth
+HISTSIZE=1000
+HISTFILESIZE=2000
+
 # check the window size after each command and, if necessary,
 # update the values of LINES and COLUMNS.
 shopt -s checkwinsize
@@ -67,8 +72,8 @@ esac
 # ~/.bash_aliases, instead of adding them here directly.
 # See /usr/share/doc/bash-doc/examples in the bash-doc package.
 
-if [ -f "$HOME/.bash_aliases" ]; then
-  . "$HOME/.bash_aliases"
+if [ -f "$BDOTDIR/.bash_aliases" ]; then
+  . "$BDOTDIR/.bash_aliases"
 fi
 
 # enable programmable completion features (you don't need to enable
