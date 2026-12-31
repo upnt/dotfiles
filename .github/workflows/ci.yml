@@ -117,3 +117,14 @@ jobs:
           # PowerShell のプロファイルは $PROFILE（「ドキュメント」の下）に置かれること
           if (-not (Test-Path $PROFILE)) { exit 1 }
           if (-not (Test-Path (Join-Path (Split-Path $PROFILE) "powershell.config.json"))) { exit 1 }
+
+  # ルールセット（main）で必須にするチェック。ほかのジョブがすべて成功したときだけ成功する。
+  # matrix のジョブ名は対象を変えるたびに変わるので、変わらないこの名前だけを必須にする。
+  ci:
+    if: always()
+    needs: [nix, linux, macos, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every job succeeded
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
