@@ -127,7 +127,7 @@ winget install --id Microsoft.VisualStudio.2022.Community -s winget `
 
 chezmoi places the PowerShell profile at `$PROFILE` (`Documents\PowerShell`, or `OneDrive\Documents\PowerShell`
 when OneDrive backs up Documents; `chezmoi init` detects which). If the Documents folder moves later, run
-`chezmoi init` again. A profile already there is overwritten, so move anything you want to keep into it first.
+`chezmoi init` again.
 
 The prompt is pure-pwsh, from the PowerShell Gallery (not in winget).
 The profile loads it when it is installed:
@@ -179,9 +179,6 @@ NVIM_APPNAME=nvim-dev nvim
 To update plugins, run `:Lazy update` in that `nvim-dev`: it writes `lazy-lock.json` into the clone.
 Commit and push it, then update `nvim-config` here as above. `:Lazy update` in `~/.config/nvim` only
 lasts until the next `chezmoi apply`.
-
-When moving from the former git clone in `~/.config/nvim`, push anything left in it and remove it
-before `chezmoi apply`.
 
 #### Cleaning up
 
