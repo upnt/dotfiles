@@ -164,7 +164,9 @@ To update by hand instead, run `nix flake update` in this repository, commit and
 
 #### Neovim config
 
-`~/.config/nvim` is a copy of the commit pinned in `flake.lock`, not a git clone, so do not edit it there.
+`~/.config/nvim` is an exact copy of the commit pinned in `flake.lock`, not a git clone: `chezmoi apply`
+removes anything else written there (also `zg` spell files; set `spellfile` under `stdpath("data")` to
+keep them). Plugin versions are pinned by `lazy-lock.json` in that commit. Do not edit it there.
 Edit a clone of nvim-myastro (`ghq get upnt/nvim-myastro`) and push it, then run
 `nix flake update nvim-config` here, commit, push and `chezmoi update`. To try uncommitted changes,
 link the clone under another name and start Neovim with it:
@@ -173,6 +175,10 @@ link the clone under another name and start Neovim with it:
 ln -s "$(ghq root)/github.com/upnt/nvim-myastro" ~/.config/nvim-dev
 NVIM_APPNAME=nvim-dev nvim
 ```
+
+To update plugins, run `:Lazy update` in that `nvim-dev`: it writes `lazy-lock.json` into the clone.
+Commit and push it, then update `nvim-config` here as above. `:Lazy update` in `~/.config/nvim` only
+lasts until the next `chezmoi apply`.
 
 When moving from the former git clone in `~/.config/nvim`, push anything left in it and remove it
 before `chezmoi apply`.

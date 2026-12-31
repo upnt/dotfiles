@@ -2,7 +2,9 @@
   自分の Neovim の設定（github.com/upnt/nvim-myastro）。版は flake.lock の nvim-config で固定し、
   そのコミットのアーカイブを置く。Nix のない Windows でも同じ版になる。
   版を上げるのは flake.lock の更新（README の Updates）。chezmoi は勝手に取りに行かない。
-  lazy-lock.json などアーカイブにないファイルは消さない（exact にしない）。
+  exact: アーカイブにないファイルは消す（nvim-myastro で消したプラグインの設定が残って読まれないように）。
+  プラグインの版は nvim-myastro にコミットした lazy-lock.json で固定する。`:Lazy update` で変わった
+  lazy-lock.json は、nvim-myastro にコミットしないと次の apply で元に戻る。
   zsh / tmux のプラグインは Nix（packages/shell-plugins.nix）で入れる。
 */ -}}
 {{- $lock := include (joinPath .chezmoi.sourceDir ".." "flake.lock") | fromJson -}}
@@ -13,5 +15,6 @@
 [".config/nvim"]
 {{- end }}
 type = "archive"
+exact = true
 url = "https://github.com/{{ $nvim.owner }}/{{ $nvim.repo }}/archive/{{ $nvim.rev }}.tar.gz"
 stripComponents = 1
