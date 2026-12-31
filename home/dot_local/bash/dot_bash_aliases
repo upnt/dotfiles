@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # enable color support of ls and also add handy aliases
 if command -v dircolors >/dev/null 2>&1; then
   if [ -r ~/.dircolors ]; then
@@ -16,18 +17,6 @@ fi
 
 alias l='ls -CF'
 
-# zsh と共通のエイリアス（lsd があれば上の ls を置き換える）
+# zsh と共通のエイリアスと関数（lsd があれば上の ls を置き換える）
 . "$HOME/.local/aliases.sh"
 
-if type "fzf" >/dev/null 2>&1; then
-  alias fzf="fzf --tmux 90% --style full"
-
-  function fe {
-    local file
-    file=$(command fd -t f --hidden --exclude=".git/" --color=always |
-      command fzf --ansi --reverse --preview 'bat --color=always {}' --preview-window=up:60%)
-    if [ -n "$file" ]; then
-      "$EDITOR" "$file"
-    fi
-  }
-fi

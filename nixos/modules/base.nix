@@ -15,7 +15,8 @@
       "nix-command"
       "flakes"
     ];
-    nixpkgs.config.allowUnfree = true;
+    nixpkgs.config.allowUnfreePredicate =
+      pkg: lib.elem (lib.getName pkg) (import ../../packages/unfree.nix);
 
     # 古い世代を消し、同じ内容のファイルをまとめる（ブートメニューの数はホストの boot.loader で制限する）
     nix.gc = {

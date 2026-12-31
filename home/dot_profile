@@ -1,3 +1,4 @@
-# ログインシェルから読まれる（bash は ~/.bash_profile がないのでこれを読む）。実体は ~/.local/bash/.profile。
+# shellcheck shell=sh
+# ログインシェルから読まれる（bash は ~/.bash_profile 経由で読む）。実体は ~/.local/bash/.profile。
 export BDOTDIR="$HOME/.local/bash"
 . "$BDOTDIR/.profile"

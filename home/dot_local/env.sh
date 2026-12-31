@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # ログインシェルで設定する環境変数。bash（~/.local/bash/.profile）と
 # zsh（~/.local/zsh/.zprofile）の両方から読むので POSIX sh で書く。
 # マシン固有のものは ~/.local/bash_local/.profile か ~/.local/zsh_local/.zprofile に書く。

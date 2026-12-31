@@ -3,6 +3,16 @@
   .chezmoiroot が home なので、この場所に置かないと読まれない。
 */ -}}
 {{- if eq .chezmoi.os "windows" }}
+{{- /*
+  PowerShell のプロファイルは「ドキュメント」フォルダの下（$PROFILE）に置く必要がある。
+  OneDrive のバックアップを有効にすると、その場所が ~/OneDrive/Documents に移るので、ここで調べて
+  ホームからの相対パスを data.documentsDir に記録する（.chezmoiignore が使う）。
+  場所が変わったら `chezmoi init` をやり直す。
+*/ -}}
+{{- $docs := output "powershell.exe" "-NoProfile" "-NonInteractive" "-Command" `$d = [Environment]::GetFolderPath('MyDocuments'); $h = [Environment]::GetFolderPath('UserProfile'); if ($d.StartsWith($h + '\', [StringComparison]::OrdinalIgnoreCase)) { $d.Substring($h.Length + 1).Replace('\', '/') } else { $d }` | trim }}
+[data]
+documentsDir = {{ $docs | quote }}
+
 [interpreters]
 ps1 = { command = "pwsh.exe", args = ["-NoLogo"] }
 {{- end }}
@@ -17,4 +27,3 @@ args = ["-d", "{{ "{{" }} .Destination {{ "}}" }}", "{{ "{{" }} .Source {{ "}}" 
 # 組み込みの diff（git 形式）を delta で表示する
 [diff]
 pager = "delta"
-exclude = ["scripts"]

@@ -23,6 +23,7 @@
     }:
     let
       inherit (nixpkgs) lib;
+      unfreePackages = import ./packages/unfree.nix;
       linuxSystems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -35,9 +36,27 @@
         system:
         import (if lib.elem system darwinSystems then nixpkgs-darwin else nixpkgs) {
           inherit system;
-          config.allowUnfree = true; # claude-code
+          config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) unfreePackages;
         };
       forAllSystems = f: lib.genAttrs (linuxSystems ++ darwinSystems) (system: f (pkgsFor system));
+
+      # 書式と shellcheck の検査（`nix flake check`）。シェルの設定ファイルは chezmoi が置くもののうち
+      # テンプレートでないもの。テンプレート（*.tmpl）と zsh の設定は shellcheck にかけられない。
+      lintChecks = pkgs: {
+        format = pkgs.runCommand "check-format" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
+          cd ${./.}
+          find . -name '*.nix' -exec nixfmt --check {} +
+          touch $out
+        '';
+        shellcheck = pkgs.runCommand "check-shellcheck" { nativeBuildInputs = [ pkgs.shellcheck ]; } ''
+          # SC1091: 読み込む先は実行時のパスなので追わない
+          cd ${./home}
+          shellcheck -e SC1091 dot_profile dot_bashrc dot_bash_profile \
+            dot_local/env.sh dot_local/aliases.sh \
+            dot_local/bash/dot_profile dot_local/bash/dot_bashrc dot_local/bash/dot_bash_aliases
+          touch $out
+        '';
+      };
 
       # NixOS のホスト。名前がホスト名になり、nixos/hosts/<名前>/ を読み込む。
       # user はインストール時に作成したユーザー（マシンごとに違ってよい）。
@@ -73,10 +92,17 @@
       # NixOS: `sudo nixos-rebuild switch --flake .`（ホスト名で自動的に選ばれる）
       nixosConfigurations = lib.mapAttrs mkHost hosts;
 
-      # `nix flake check` で全ホストをビルドする
-      checks.x86_64-linux = lib.mapAttrs (
-        _: host: host.config.system.build.toplevel
-      ) self.nixosConfigurations;
+      # `nix fmt` で *.nix を整形する
+      formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
+
+      # `nix flake check`: 書式と shellcheck、x86_64-linux では全ホストのビルド
+      checks = forAllSystems (
+        pkgs:
+        lintChecks pkgs
+        // lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") (
+          lib.mapAttrs (_: host: host.config.system.build.toplevel) self.nixosConfigurations
+        )
+      );
 
       # TODO: darwinConfigurations（nix-darwin）
     };

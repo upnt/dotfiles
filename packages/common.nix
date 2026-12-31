@@ -43,7 +43,7 @@ with pkgs;
   # 自作のコマンド（packages/<名前>/）
   (callPackage ./tm { })
 
-  # AI（unfree。flake.nix で allowUnfree にしている）
+  # AI（unfree。packages/unfree.nix で許可している）
   claude-code
 
   # エディタ（nvim のプラグイン）用の暫定サポート。

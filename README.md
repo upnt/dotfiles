@@ -12,12 +12,15 @@ Packages are managed per OS (Nix / winget), and config files are placed by chezm
 | `flake.nix`, `packages/common.nix`, `packages/fonts.nix` | Common CLI tools and fonts for Unix-like systems (Nix) |
 | `packages/tm/` | `tm`: pick a ghq repository with fzf and open its tmux session (`prefix + g` in tmux). Built with shellcheck |
 | `packages/shell-plugins.nix` | zsh / tmux plugins and alacritty themes, pinned by `flake.lock` and referenced from the config files |
+| `packages/unfree.nix` | The unfree packages allowed by name (for `nix profile` and NixOS) |
 | `nixos/modules/` | NixOS settings shared by all hosts (`base.nix`) and by desktops (`desktop.nix`) |
 | `nixos/hosts/<hostname>/` | Per-machine NixOS settings: generated `hardware-configuration.nix` and a few lines (boot loader, keyboard layout, `stateVersion`). The host list itself, with each host's user, is `hosts` in `flake.nix` |
 | `packages/debian-gui.txt` | GUI applications for Debian family (apt) |
 | `packages/windows.winget` | Packages for Windows (`winget configure`) |
 | `home/` | Config files placed by chezmoi (no scripts: chezmoi does not install packages) |
 | `nvim-config` in `flake.nix` | The Neovim config ([nvim-myastro](https://github.com/upnt/nvim-myastro)). Only its version is pinned by `flake.lock`; chezmoi places that commit in `~/.config/nvim` (Windows: `AppData/Local/nvim`) |
+
+`nix fmt` formats the Nix files. `nix flake check` checks their format, runs shellcheck on the shell config files and builds every NixOS host.
 
 ## Support
 
@@ -100,6 +103,13 @@ nix --extra-experimental-features "nix-command flakes" profile add ~/.local/shar
 chezmoi apply
 ```
 
+macOS does not read fonts from `~/.nix-profile`. Copy them once, and again after the fonts in
+`packages/fonts.nix` change:
+
+```bash
+mkdir -p ~/Library/Fonts/nix && find -L ~/.nix-profile/share/fonts -type f \( -name '*.ttf' -o -name '*.otf' \) -exec cp -f {} ~/Library/Fonts/nix/ ;
+```
+
 #### Windows
 
 Run in a normal PowerShell (not as Administrator). winget asks for elevation per package when needed.
@@ -115,18 +125,14 @@ winget install --id Microsoft.VisualStudio.2022.Community -s winget `
   --override "--add Microsoft.VisualStudio.Workload.NativeDesktop;includeRecommended --focusedUi --wait"
 ```
 
-If you're a OneDrive user, simply add the following script to enhance your setup!
-Just drop it into
-`$HOME\OneDrive\Documents\PowerShell\Microsoft.PowerShell_profile.ps1`,
+chezmoi places the PowerShell profile at `$PROFILE` (`Documents\PowerShell`, or `OneDrive\Documents\PowerShell`
+when OneDrive backs up Documents; `chezmoi init` detects which). If the Documents folder moves later, run
+`chezmoi init` again. A profile already there is overwritten, so move anything you want to keep into it first.
 
-```powershell:Microsoft.PowerShell_profile.ps1
-. "$Home\AppData\Local\PowerShell\Microsoft.PowerShell_profile.ps1"
-Import-Module pure-pwsh
-```
+The prompt is pure-pwsh, from the PowerShell Gallery (not in winget).
+The profile loads it when it is installed:
 
-and install from the gallery
-
-```pwsh
+```powershell
 Install-Module pure-pwsh
 ```
 
@@ -142,9 +148,9 @@ Other effective applications (insufficient winget supports):
 Versions are pinned by `flake.lock`. To update them, whenever you like:
 
 1. Actions → *Update flake.lock* → *Run workflow*
-   ([`update-flake-lock.yml`](.github/workflows/update-flake-lock.yml)). It opens a pull request.
-2. On the pull request, press *Approve workflows to run*. CI builds every NixOS host and the common packages.
-3. Merge it when CI passes. Nothing reaches a machine until you apply it there:
+   ([`update-flake-lock.yml`](.github/workflows/update-flake-lock.yml)). It opens a pull request and
+   starts CI on it, which builds every NixOS host and the common packages.
+2. Merge it when CI passes. Nothing reaches a machine until you apply it there:
 
 | OS | System | User packages | Config files |
 |---|---|---|---|
@@ -181,36 +187,32 @@ nix profile wipe-history --older-than 30d && nix store gc
 ```
 
 The workflow uses the default `GITHUB_TOKEN`, which needs *Settings → Actions → General →
-Allow GitHub Actions to create and approve pull requests*. GitHub holds CI on pull requests made with
-that token until someone approves it (step 2). To skip that step, add a repository secret
-`FLAKE_UPDATE_TOKEN` (a fine-grained personal access token with *Contents* and *Pull requests* set to
-read and write); the workflow uses it when present.
+Allow GitHub Actions to create and approve pull requests*. Pull requests and pushes made with that token
+do not trigger other workflows, so the workflow starts CI itself (`workflow_dispatch`) on the pull request
+branch; its result shows on the pull request. Alternatively, add a repository secret `FLAKE_UPDATE_TOKEN`
+(a fine-grained personal access token with *Contents* and *Pull requests* set to read and write): the
+pull request is then made with it, and CI starts as for any other pull request.
 
 ## Features
 
-### Windows PowerShell
+### Unix-like (NixOS, Debian family, other Linux, WSL, macOS)
 
-The development environment is lightweight and fast because it is designed for WSL.
+The same CLI tools, shell and editor everywhere, pinned by `flake.lock`.
 
-- [x] Graphical UI
+- zsh with pure, autosuggestions and syntax highlighting; fzf key bindings (Ctrl-R / Ctrl-T / Alt-C) in zsh and bash
+- Neovim (AstroNvim, [nvim-myastro](https://github.com/upnt/nvim-myastro))
+- One tmux session per ghq repository, picked with fzf (`tm`, or `prefix + g` in tmux)
+- Git with delta, GitHub CLI, lazygit
+- GUI: GNOME, Alacritty and Chrome on NixOS; Alacritty and Chrome via apt on the Debian family
 
-  - Graphical, highly functional editor (Neovim with AstroNvim)
+![ui](./images/linux_ui.png)
 
-  ![ui](./images/windows_ui.png)
+### Windows
 
-- [x] Git and GitHub cli
-- [x] GUI applications for development
+Native Windows tools from winget, with the same CLI tools where they exist. For Unix tooling, use WSL.
 
-### Debian (including WSL)
+- PowerShell with pure-pwsh and the same aliases as on Unix; `tm` changes to a ghq repository (no tmux)
+- Neovim (the same nvim-myastro commit as on Unix), Visual Studio Code, Visual Studio
+- Git with delta, GitHub CLI, lazygit
 
-The development environment provides a consistent interface and workflow across all languages.
-
-- [x] Graphical UI
-
-  - Graphical, highly functional editor (Neovim with AstroNvim)
-  - One tmux session per ghq repository, picked with fzf (`tm`, or `prefix + g` in tmux)
-
-  ![ui](./images/linux_ui.png)
-
-- [x] Git and GitHub cli
-- [x] GUI applications for development (only Linux GUI)
+![ui](./images/windows_ui.png)

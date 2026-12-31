@@ -52,13 +52,9 @@ zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
 # エイリアス（bash と共通）
 source "$HOME/.local/aliases.sh"
 
+# fzf のキーバインド（Ctrl-R / Ctrl-T / Alt-C）と補完。起動時に読まないとキーが使えない
 if (( $+commands[fzf] )); then
-    function fzf() {
-        unfunction "$0"
-        source <(command fzf --zsh)
-        alias fzf="fzf --tmux 90% --style full"
-        command fzf --tmux 90% --style full "$@"
-    }
+    source <(command fzf --zsh)
 fi
 
 # プロンプトと入力中の表示

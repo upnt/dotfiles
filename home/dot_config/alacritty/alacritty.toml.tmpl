@@ -33,4 +33,7 @@ style = "Regular"
 
 [window]
 opacity = 0.85
+{{- if eq .chezmoi.os "darwin" }}
+# macOS だけの値（タイトルバーを透過する）
 decorations = "Transparent"
+{{- end }}

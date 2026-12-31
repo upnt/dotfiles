@@ -1,7 +1,8 @@
-﻿$_HAS = @{}
+﻿# 置き換えても同じ引数で使えるものだけ置き換える（grep / find は rg / fd と引数が違うので残す。Unix の aliases.sh と同じ方針）
+$_HAS = @{}
 
 $oldPreference = $ErrorActionPreference
-foreach ($cmd in 'git', 'lsd', 'bat', 'rg', 'fd')
+foreach ($cmd in 'lsd', 'bat')
 {
     $ErrorActionPreference = 'stop'
     try {
@@ -17,17 +18,9 @@ foreach ($cmd in 'git', 'lsd', 'bat', 'rg', 'fd')
     }
 }
 
-if ( $_HAS['rg'] )
-{
-    Set-Alias grep rg 
-}
 if ( $_HAS['bat'] )
 {
     Set-Alias -Name cat -Value bat -Option AllScope
-}
-if ( $_HAS['fd'] )
-{
-    Set-Alias find fd 
 }
 
 if ( $_HAS['lsd'] )
@@ -70,3 +63,6 @@ $Env:GHQ_ROOT = "$HOME\workspace"
 if (Get-Command chezmoi -ErrorAction SilentlyContinue) {
     chezmoi completion powershell | Out-String | Invoke-Expression
 }
+
+# プロンプト（PowerShell Gallery のモジュール。`Install-Module pure-pwsh` で入れる。README を参照）
+Import-Module pure-pwsh -ErrorAction SilentlyContinue

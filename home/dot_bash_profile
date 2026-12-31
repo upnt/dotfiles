@@ -1,0 +1,4 @@
+# shellcheck shell=bash
+# ログインした bash から読まれる。これがあると bash は ~/.profile を読まないので、
+# Fedora や Arch のように /etc/skel が置くものを上書きし、~/.profile にまとめる。
+. "$HOME/.profile"

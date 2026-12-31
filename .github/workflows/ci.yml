@@ -68,7 +68,9 @@ jobs:
       # nix.sh を自分では読まない。chezmoi が上書きした ~/.profile / ~/.zshenv だけで PATH が通ること
       - name: Check the result
         run: |
-          sudo -u tester -H bash -l -c 'command -v nvim chezmoi'
+          # Fedora / Arch の /etc/skel が置く ~/.bash_profile は chezmoi が上書きし、~/.profile が読まれること
+          sudo -u tester -H bash -l -c 'command -v nvim chezmoi tm && test "$EDITOR" = nvim'
+          sudo -u tester -H bash -l -i -c 'declare -F __fzf_history__ fe'
           sudo -u tester -H zsh -l -i -c '
             set -e
             command -v nvim tmux chezmoi rg tm
@@ -76,6 +78,8 @@ jobs:
             # プラグインと、Nix のパッケージが同梱している補完を読めること
             (( $+functions[prompt_pure_setup] ))
             (( ${+_comps[gh]} ))
+            # fzf のキーバインドは起動時に読まれていること
+            (( ${+widgets[fzf-history-widget]} && $+functions[fe] ))
             tmux -f ~/.tmux.conf new-session -d && tmux show -g status-left | grep -q "#S" && tmux kill-server'
 
   macos:
@@ -109,3 +113,6 @@ jobs:
           chezmoi init --apply --source $PWD
           if (-not (Test-Path "$HOME\.gitconfig")) { exit 1 }
           if (-not (Test-Path "$env:LOCALAPPDATA\nvim\init.lua")) { exit 1 }
+          # PowerShell のプロファイルは $PROFILE（「ドキュメント」の下）に置かれること
+          if (-not (Test-Path $PROFILE)) { exit 1 }
+          if (-not (Test-Path (Join-Path (Split-Path $PROFILE) "powershell.config.json"))) { exit 1 }

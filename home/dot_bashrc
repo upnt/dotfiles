@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # 対話的な（ログインでない）bash から読まれる。実体は ~/.local/bash/.bashrc。
 export BDOTDIR="$HOME/.local/bash"
 . "$BDOTDIR/.bashrc"
