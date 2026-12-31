@@ -5,6 +5,13 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     # NixOS 以外向けの同じ版のチャンネル（macOS で使う。26.05 までの nixpkgs-YY.MM-darwin にあたる）
     nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixpkgs-26.11";
+
+    # Neovim の設定。Nix では使わず、版（flake.lock）を固定するためだけに置く。
+    # chezmoi がこの版のアーカイブを ~/.config/nvim に置く（home/.chezmoiexternal.toml.tmpl）。
+    nvim-config = {
+      url = "github:upnt/nvim-myastro";
+      flake = false;
+    };
   };
 
   outputs =

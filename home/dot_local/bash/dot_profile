@@ -1,19 +1,8 @@
 # ~/.profile から読まれる（ログインシェル）。bash 以外の sh からも読まれるので POSIX sh で書く。
+# 環境変数は zsh と共通（~/.local/env.sh）。
 # マシン固有の設定（/opt 以下のツールなど）は ~/.local/bash_local/.profile に書く。
 
-case ":$PATH:" in
-*":$HOME/.local/bin:"*) ;;
-*) PATH="$HOME/.local/bin:$PATH" ;;
-esac
-export PATH
-
-export EDITOR=nvim
-export LESS='-R'
-export GHQ_ROOT="$HOME/workspace"
-export GHUX_ALIASES_PATH="$HOME/.ghuxrc"
-
-# colored GCC warnings and errors
-export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01'
+. "$HOME/.local/env.sh"
 
 if [ -f "$HOME/.local/bash_local/.profile" ]; then
   . "$HOME/.local/bash_local/.profile"

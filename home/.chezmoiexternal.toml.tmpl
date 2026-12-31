@@ -1,12 +1,17 @@
 {{- /*
-  自分の Neovim の設定。手元で編集して push するリポジトリなので、版は固定せず git clone のまま置く。
+  自分の Neovim の設定（github.com/upnt/nvim-myastro）。版は flake.lock の nvim-config で固定し、
+  そのコミットのアーカイブを置く。Nix のない Windows でも同じ版になる。
+  版を上げるのは flake.lock の更新（README の Updates）。chezmoi は勝手に取りに行かない。
+  lazy-lock.json などアーカイブにないファイルは消さない（exact にしない）。
   zsh / tmux のプラグインは Nix（packages/shell-plugins.nix）で入れる。
 */ -}}
+{{- $lock := include (joinPath .chezmoi.sourceDir ".." "flake.lock") | fromJson -}}
+{{- $nvim := (index $lock.nodes "nvim-config").locked -}}
 {{ if eq .chezmoi.os "windows" -}}
 ["AppData/Local/nvim"]
 {{- else -}}
 [".config/nvim"]
 {{- end }}
-type = "git-repo"
-url = "https://github.com/upnt/nvim-myastro"
-refreshPeriod = "24h"
+type = "archive"
+url = "https://github.com/{{ $nvim.owner }}/{{ $nvim.repo }}/archive/{{ $nvim.rev }}.tar.gz"
+stripComponents = 1

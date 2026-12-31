@@ -16,13 +16,14 @@ Packages are managed per OS (Nix / winget), and config files are placed by chezm
 | `packages/debian-gui.txt` | GUI applications for Debian family (apt) |
 | `packages/windows.winget` | Packages for Windows (`winget configure`) |
 | `home/` | Config files placed by chezmoi (no scripts: chezmoi does not install packages) |
+| `nvim-config` in `flake.nix` | The Neovim config ([nvim-myastro](https://github.com/upnt/nvim-myastro)). Only its version is pinned by `flake.lock`; chezmoi places that commit in `~/.config/nvim` (Windows: `AppData/Local/nvim`) |
 
 ## Support
 
 | OS | CLI | GUI |
 |---|---|---|
 | NixOS | Nix | Nix |
-| Debian / Ubuntu | Nix | apt |
+| Debian / Ubuntu | Nix | apt (Debian 13 / Ubuntu 26.04 or later) |
 | Other Linux distributions | Nix | — |
 | WSL | Nix | — (use Windows) |
 | macOS | Nix | not yet configured (nix-darwin) |
@@ -78,7 +79,9 @@ nix --extra-experimental-features "nix-command flakes" run nixpkgs#chezmoi -- in
 nix --extra-experimental-features "nix-command flakes" profile add ~/.local/share/chezmoi
 chezmoi apply
 
-# GUI (once, Debian family except WSL)
+# GUI (once, Debian family except WSL). Needs Debian 13 / Ubuntu 26.04 or later: alacritty.toml uses
+# Alacritty 0.14+ keys, and older releases ship 0.13. apt is used rather than Nix so that the
+# distribution's GPU driver works without a wrapper.
 sudo apt-get install -y $(grep -vE '^\s*(#|$)' ~/.local/share/chezmoi/packages/debian-gui.txt)
 curl -fsSL -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
 sudo apt-get install -y /tmp/chrome.deb   # also registers Google's apt repository for updates
@@ -135,8 +138,6 @@ Other effective applications (insufficient winget supports):
 
 ### Updates
 
-| OS | System | User packages | Config files |
-|---|---|---|---|
 Versions are pinned by `flake.lock`. To update them, whenever you like:
 
 1. Actions → *Update flake.lock* → *Run workflow*
@@ -153,6 +154,30 @@ Versions are pinned by `flake.lock`. To update them, whenever you like:
 `chezmoi update` pulls the clone in `~/.local/share/chezmoi`; `nixos-rebuild` and
 `nix profile upgrade` then build from that clone, so everything stays on the same commit.
 To update by hand instead, run `nix flake update` in this repository, commit and push.
+
+#### Neovim config
+
+`~/.config/nvim` is a copy of the commit pinned in `flake.lock`, not a git clone, so do not edit it there.
+Edit a clone of nvim-myastro (`ghq get upnt/nvim-myastro`) and push it, then run
+`nix flake update nvim-config` here, commit, push and `chezmoi update`. To try uncommitted changes,
+link the clone under another name and start Neovim with it:
+
+```bash
+ln -s "$(ghq root)/github.com/upnt/nvim-myastro" ~/.config/nvim-dev
+NVIM_APPNAME=nvim-dev nvim
+```
+
+When moving from the former git clone in `~/.config/nvim`, push anything left in it and remove it
+before `chezmoi apply`.
+
+#### Cleaning up
+
+NixOS removes generations older than 30 days every week and keeps 10 boot entries. With `nix profile`,
+clean up by hand now and then:
+
+```bash
+nix profile wipe-history --older-than 30d && nix store gc
+```
 
 The workflow uses the default `GITHUB_TOKEN`, which needs *Settings → Actions → General →
 Allow GitHub Actions to create and approve pull requests*. GitHub holds CI on pull requests made with

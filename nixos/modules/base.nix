@@ -17,6 +17,14 @@
     ];
     nixpkgs.config.allowUnfree = true;
 
+    # 古い世代を消し、同じ内容のファイルをまとめる（ブートメニューの数はホストの boot.loader で制限する）
+    nix.gc = {
+      automatic = true;
+      dates = "weekly";
+      options = "--delete-older-than 30d";
+    };
+    nix.optimise.automatic = true;
+
     # 自動更新はしない。flake.lock の更新は手動で実行するワークフローが PR を作り（.github/workflows/update-flake-lock.yml）、
     # マージ後に各マシンで `sudo nixos-rebuild switch --flake .` を実行して適用する。
 
@@ -66,8 +74,12 @@
     environment.systemPackages = import ../../packages/common.nix pkgs ++ [
       (import ../../packages/shell-plugins.nix pkgs)
     ];
-    # shell-plugins.nix を /run/current-system/sw/share/dotfiles に出す
-    environment.pathsToLink = [ "/share/dotfiles" ];
+    environment.pathsToLink = [
+      # shell-plugins.nix を /run/current-system/sw/share/dotfiles に出す
+      "/share/dotfiles"
+      # 各パッケージの zsh 補完。programs.zsh.enableCompletion = false だと NixOS はこれをリンクしない
+      "/share/zsh"
+    ];
     fonts.packages = import ../../packages/fonts.nix pkgs;
 
     # エディタは他の OS と同じく Neovim（packages/common.nix）

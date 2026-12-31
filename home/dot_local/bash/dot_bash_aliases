@@ -14,57 +14,10 @@ if command -v dircolors >/dev/null 2>&1; then
   alias egrep='egrep --color=auto'
 fi
 
-# some more ls aliases
-alias ll='ls -alF'
-alias la='ls -A'
 alias l='ls -CF'
 
-# Add an "alert" alias for long running commands.  Use like so:
-#   sleep 10; alert
-alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(history|tail -n1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"'
-
-# update exit function
-function confirm_exit() {
-  local last_status=$?
-  local last_pane=false
-  if [[ -n $TMUX ]]; then
-    if [ "$(tmux list-windows | wc -l)" -eq 1 ]; then
-      if [ "$(tmux list-panes | wc -l)" -eq 1 ]; then
-        last_pane=true
-      fi
-    fi
-  fi
-
-  if "${last_pane}"; then
-    echo -n "セッションを終了しますか？(y/N): "
-    read -r answer
-    if [[ "$answer" == "y" ]]; then
-      builtin exit $last_status
-    fi
-  else
-    builtin exit $last_status
-  fi
-}
-
-alias exit=confirm_exit
-
-if type "bat" >/dev/null 2>&1; then
-  alias cat='bat'
-fi
-if type "rg" >/dev/null 2>&1; then
-  alias grep='rg'
-fi
-if type "fd" >/dev/null 2>&1; then
-  alias find='fd'
-fi
-if type "lsd" >/dev/null 2>&1; then
-  alias ls='lsd -l --blocks "git,user,group,name"'
-  alias la='ls -A'
-  alias ll='lsd -alF'
-else
-  alias ll='ls -alF'
-  alias la='ls -A'
-fi
+# zsh と共通のエイリアス（lsd があれば上の ls を置き換える）
+. "$HOME/.local/aliases.sh"
 
 # fdiff / gclone / ftm は ~/.local/bin のスクリプトを使う
 if type "fzf" >/dev/null 2>&1; then

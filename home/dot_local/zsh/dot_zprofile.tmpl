@@ -1,6 +1,7 @@
 #!/bin/zsh
-# どのマシンでも同じ設定だけを書く。マシン固有のもの（/opt 以下のツール、
-# rustup や juliaup などの言語ツールチェーン）は ~/.local/zsh_local/.zprofile に書く。
+# どのマシンでも同じ設定だけを書く。環境変数は bash と共通（~/.local/env.sh）。
+# マシン固有のもの（/opt 以下のツール、rustup や juliaup などの言語ツールチェーン）は
+# ~/.local/zsh_local/.zprofile に書く。
 
 typeset -U path # PATH の重複を除く
 
@@ -10,15 +11,6 @@ path+=(/mnt/c/Windows)
 {{   end -}}
 {{ end -}}
 
-[[ -d "$HOME/.local/bin" ]] && path=("$HOME/.local/bin" $path)
-
-export GHQ_ROOT="$HOME/workspace"
-export GHUX_ALIASES_PATH="$HOME/.ghuxrc"
-
-# colored GCC warnings and errors
-export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01'
-
-export LESS='-g -i -M -R -S -W -z-4 -x4'
-export EDITOR=nvim
+emulate sh -c '. "$HOME/.local/env.sh"'
 
 [[ -f "$HOME/.local/zsh_local/.zprofile" ]] && source "$HOME/.local/zsh_local/.zprofile"

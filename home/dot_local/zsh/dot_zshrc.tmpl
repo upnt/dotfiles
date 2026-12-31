@@ -14,7 +14,13 @@ _plugins="{{ template "nix-share" . }}/zsh"
 [[ -d $_plugins ]] || _plugins=
 
 # 補完関数（compinit より前に fpath に入れる）
-fpath=("$ZDOTDIR/.zsh_functions" $fpath)
+typeset -U fpath
+# Nix で入れたコマンドが同梱している補完。NIX_PROFILES は優先度の低い順に並ぶ。
+# NixOS では /etc/zshenv が同じことをしているが、他の OS の Nix はしないのでここで行う。
+for _p in ${(z)NIX_PROFILES}; do
+    fpath=("$_p/share/zsh/site-functions" "$_p/share/zsh/vendor-completions" $fpath)
+done
+unset _p
 [[ -n $_plugins ]] && fpath=("$_plugins/completions" "$_plugins/pure" $fpath)
 
 # 補完。ダンプは 1 日 1 回だけ作り直し、それ以外は検査を省いて読む。
@@ -43,48 +49,8 @@ zstyle ':completion:*' verbose true
 zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*=0=01;31'
 zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
 
-# alias
-function confirm_exit() {
-  local last_status=$?
-  local last_pane=false
-  if [[ -n $TMUX ]]; then
-    if [ "$(tmux list-windows | wc -l)" -eq 1 ]; then
-      if [ "$(tmux list-panes | wc -l)" -eq 1 ]; then
-        last_pane=true
-      fi
-    fi
-  fi
-
-  if "${last_pane}"; then
-    echo -n "セッションを終了しますか？(y/N): "
-    read answer
-    if [[ "$answer" == "y" ]]; then
-      builtin exit $last_status
-    fi
-  else
-      builtin exit $last_status
-  fi
-}
-
-alias exit=confirm_exit
-
-if type "bat" > /dev/null 2>&1; then
-    alias cat='bat'
-fi
-if type "rg" > /dev/null 2>&1; then
-    alias grep='rg'
-fi
-if type "lsd" > /dev/null 2>&1; then
-    alias ls='lsd -l --blocks "git,user,group,name"'
-
-    alias lt='lsd --tree --depth 2 --blocks "name"'
-    alias ll='lsd -l'
-else
-    alias lt='ls --tree'
-    alias ll='ls -lA'
-fi
-
-alias la='ls -a'
+# エイリアス（bash と共通）
+source "$HOME/.local/aliases.sh"
 
 if (( $+commands[fzf] )); then
     function fzf() {
@@ -94,11 +60,6 @@ if (( $+commands[fzf] )); then
         command fzf --tmux 90% --style full "$@"
     }
 fi
-
-# config
-# Add an "alert" alias for long running commands.  Use like so:
-#   sleep 10; alert
-alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(history|tail -n1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"'
 
 # プロンプトと入力中の表示
 if [[ -n $_plugins ]]; then

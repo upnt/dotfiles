@@ -14,9 +14,9 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: cachix/install-nix-action@v31
-      - uses: DeterminateSystems/update-flake-lock@v29
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      - uses: DeterminateSystems/update-flake-lock@da03c0f078bc4b2c37ee4f7e072d34bf8f188bb3 # v29
         with:
           # 既定の GITHUB_TOKEN で作った PR では CI が承認待ちになる。
           # FLAKE_UPDATE_TOKEN（個人アクセストークン）を登録すれば承認なしで動く（任意）。
