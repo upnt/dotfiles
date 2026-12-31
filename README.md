@@ -4,6 +4,7 @@
 [![CI](https://github.com/upnt/dotfiles/actions/workflows/ci.yml/badge.svg)](https://github.com/upnt/dotfiles/actions/workflows/ci.yml)
 
 Packages are managed per OS (Nix / winget), and config files are placed by chezmoi.
+The rules behind the layout and the planned editor and container setup are in [DESIGN.md](DESIGN.md).
 
 ## Layout
 
