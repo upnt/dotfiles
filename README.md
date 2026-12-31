@@ -123,10 +123,6 @@ winget install --id Git.Git -s winget
 winget install --id twpayne.chezmoi -s winget
 chezmoi init --apply upnt
 winget configure -f "$HOME\.local\share\chezmoi\packages\windows.winget" --accept-configuration-agreements
-
-# Visual Studio needs workload options, which winget configure cannot pass
-winget install --id Microsoft.VisualStudio.2022.Community -s winget `
-  --override "--add Microsoft.VisualStudio.Workload.NativeDesktop;includeRecommended --focusedUi --wait"
 ```
 
 chezmoi places the PowerShell profile at `$PROFILE` (`Documents\PowerShell`, or `OneDrive\Documents\PowerShell`
@@ -209,7 +205,7 @@ Native Windows tools from winget, with the same CLI tools where they exist. Deve
 Docker containers, as on the other systems (see DESIGN.md); WSL is not used.
 
 - PowerShell with pure-pwsh and the same `ll` / `lt` as on Unix; `tm` changes to a ghq repository (no tmux)
-- Neovim (no config yet: see DESIGN.md), Visual Studio Code, Visual Studio
+- Neovim (no config yet: see DESIGN.md), Visual Studio Code
 - Git with delta, GitHub CLI, lazygit
 
 ![ui](./images/windows_ui.png)
