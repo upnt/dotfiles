@@ -75,6 +75,8 @@ jobs:
             set -e
             command -v nvim tmux chezmoi rg tm
             test -f ~/.gitconfig && test -f ~/.config/nvim/init.lua
+            # Neovim の設定がエラーなく読み込めること（vim.pack が nvim-pack-lock.json の版を入れる）
+            nvim --headless "+lua if #vim.v.errmsg > 0 then vim.cmd.cquit() end" +qa
             # プラグインと、Nix のパッケージが同梱している補完を読めること
             (( $+functions[prompt_pure_setup] ))
             (( ${+_comps[gh]} ))
@@ -96,7 +98,7 @@ jobs:
       - name: Check the result
         run: |
           test -f ~/.gitconfig && test -f ~/.config/nvim/init.lua
-          zsh -l -i -c 'command -v nvim && (( ${+_comps[gh]} ))'
+          zsh -l -i -c 'command -v nvim && (( ${+_comps[gh]} )) && nvim --headless "+lua if #vim.v.errmsg > 0 then vim.cmd.cquit() end" +qa'
 
   windows:
     runs-on: windows-2025
@@ -112,7 +114,6 @@ jobs:
           $env:Path += ";$env:LOCALAPPDATA\Microsoft\WinGet\Links"
           chezmoi init --apply --source $PWD
           if (-not (Test-Path "$HOME\.gitconfig")) { exit 1 }
-          if (-not (Test-Path "$env:LOCALAPPDATA\nvim\init.lua")) { exit 1 }
           # PowerShell のプロファイルは $PROFILE（「ドキュメント」の下）に置かれること
           if (-not (Test-Path $PROFILE)) { exit 1 }
           if (-not (Test-Path (Join-Path (Split-Path $PROFILE) "powershell.config.json"))) { exit 1 }

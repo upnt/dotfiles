@@ -8,8 +8,8 @@ with pkgs;
   fzf
   powershell
 
-  # エディタ
-  neovim
+  # エディタ（packages/editor。Neovim と、Neovim が使う道具）
+  (callPackage ./editor { })
 
   # git
   git
@@ -45,16 +45,8 @@ with pkgs;
 
   # AI（unfree。packages/unfree.nix で許可している）
   claude-code
-
-  # エディタ（nvim のプラグイン）用の暫定サポート。
-  # エディタ主導の開発環境生成の機構ができたら見直す。
-  tree-sitter
-  nodejs
-  python3
 ]
 ++ lib.optionals stdenv.hostPlatform.isLinux [
   xsel
   wl-clipboard # tmux の copy-command（Wayland）
-  gcc
-  gnumake
 ]

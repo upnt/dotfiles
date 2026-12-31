@@ -19,7 +19,8 @@ The rules behind the layout and the planned editor and container setup are in [D
 | `packages/debian-gui.txt` | GUI applications for Debian family (apt) |
 | `packages/windows.winget` | Packages for Windows (`winget configure`) |
 | `home/` | Config files placed by chezmoi (no scripts: chezmoi does not install packages) |
-| `nvim-config` in `flake.nix` | The Neovim config ([nvim-myastro](https://github.com/upnt/nvim-myastro)). Only its version is pinned by `flake.lock`; chezmoi places that commit in `~/.config/nvim` (Windows: `AppData/Local/nvim`) |
+| `packages/editor/` | The editor layer: Neovim with the tools it uses itself (git, fzf, ripgrep, fd, tree-sitter, a C compiler), appended to its `PATH` only |
+| `nvim/` | The Neovim config (`init.lua`) and its plugin lock (`nvim-pack-lock.json`). `~/.config/nvim` links here |
 
 `nix fmt` formats the Nix files. `nix flake check` checks their format, runs shellcheck on the shell config files and builds every NixOS host.
 
@@ -149,11 +150,11 @@ Other effective applications (insufficient winget supports):
 
 ### Updates
 
-Versions are pinned by `flake.lock`. To update them, whenever you like:
+Versions are pinned by `flake.lock` and `nvim/nvim-pack-lock.json`. To update them, whenever you like:
 
-1. Actions → *Update flake.lock* → *Run workflow*
-   ([`update-flake-lock.yml`](.github/workflows/update-flake-lock.yml)). It opens a pull request and
-   starts CI on it, which builds every NixOS host and the common packages.
+1. Actions → *Update lock files* → *Run workflow*
+   ([`update-locks.yml`](.github/workflows/update-locks.yml)). It updates both lock files in one pull
+   request and starts CI on it, which builds every NixOS host and the common packages.
 2. Merge it when CI passes. Nothing reaches a machine until you apply it there:
 
 | OS | System | User packages | Config files |
@@ -164,25 +165,14 @@ Versions are pinned by `flake.lock`. To update them, whenever you like:
 
 `chezmoi update` pulls the clone in `~/.local/share/chezmoi`; `nixos-rebuild` and
 `nix profile upgrade` then build from that clone, so everything stays on the same commit.
-To update by hand instead, run `nix flake update` in this repository, commit and push.
+To update by hand instead, run `nix flake update` and, in Neovim, `:lua vim.pack.update()` (it writes
+`nvim/nvim-pack-lock.json` through the `~/.config/nvim` link), then commit and push.
 
 #### Neovim config
 
-`~/.config/nvim` is an exact copy of the commit pinned in `flake.lock`, not a git clone: `chezmoi apply`
-removes anything else written there (also `zg` spell files; set `spellfile` under `stdpath("data")` to
-keep them). Plugin versions are pinned by `lazy-lock.json` in that commit. Do not edit it there.
-Edit a clone of nvim-myastro (`ghq get upnt/nvim-myastro`) and push it, then run
-`nix flake update nvim-config` here, commit, push and `chezmoi update`. To try uncommitted changes,
-link the clone under another name and start Neovim with it:
-
-```bash
-ln -s "$(ghq root)/github.com/upnt/nvim-myastro" ~/.config/nvim-dev
-NVIM_APPNAME=nvim-dev nvim
-```
-
-To update plugins, run `:Lazy update` in that `nvim-dev`: it writes `lazy-lock.json` into the clone.
-Commit and push it, then update `nvim-config` here as above. `:Lazy update` in `~/.config/nvim` only
-lasts until the next `chezmoi apply`.
+`~/.config/nvim` is a link to `nvim/` in the chezmoi source, so edits there are edits to the repository.
+Plugins are installed by Neovim's built-in `vim.pack` at the revisions in `nvim-pack-lock.json`; tree-sitter
+parsers are built by nvim-treesitter and follow its pinned revision.
 
 #### Cleaning up
 
@@ -193,7 +183,7 @@ clean up by hand now and then:
 nix profile wipe-history --older-than 30d && nix store gc
 ```
 
-The workflow uses the default `GITHUB_TOKEN`, which needs *Settings → Actions → General →
+The update workflow uses the default `GITHUB_TOKEN`, which needs *Settings → Actions → General →
 Allow GitHub Actions to create and approve pull requests*. Pull requests and pushes made with that token
 do not trigger other workflows, so the workflow starts CI itself (`workflow_dispatch`) on the pull request
 branch; its result shows on the pull request. Alternatively, add a repository secret `FLAKE_UPDATE_TOKEN`
@@ -207,7 +197,7 @@ pull request is then made with it, and CI starts as for any other pull request.
 The same CLI tools, shell and editor everywhere, pinned by `flake.lock`.
 
 - zsh with pure, autosuggestions and syntax highlighting; fzf key bindings (Ctrl-R / Ctrl-T / Alt-C) in zsh and bash
-- Neovim (AstroNvim, [nvim-myastro](https://github.com/upnt/nvim-myastro))
+- Neovim with a small config (`nvim/`): appearance, tree-sitter highlighting and fzf-lua
 - One tmux session per ghq repository, picked with fzf (`tm`, or `prefix + g` in tmux)
 - Git with delta, GitHub CLI, lazygit
 - GUI: GNOME, Alacritty and Chrome on NixOS; Alacritty and Chrome via apt on the Debian family
@@ -219,7 +209,7 @@ The same CLI tools, shell and editor everywhere, pinned by `flake.lock`.
 Native Windows tools from winget, with the same CLI tools where they exist. For Unix tooling, use WSL.
 
 - PowerShell with pure-pwsh and the same `ll` / `lt` as on Unix; `tm` changes to a ghq repository (no tmux)
-- Neovim (the same nvim-myastro commit as on Unix), Visual Studio Code, Visual Studio
+- Neovim (no config yet: see DESIGN.md), Visual Studio Code, Visual Studio
 - Git with delta, GitHub CLI, lazygit
 
 ![ui](./images/windows_ui.png)

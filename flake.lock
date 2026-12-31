@@ -32,27 +32,10 @@
         "type": "github"
       }
     },
-    "nvim-config": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1773221383,
-        "narHash": "sha256-RO60HbAppQ1rys6t/662I2+9RqWptlM4Jw9VdNN7Qh0=",
-        "owner": "upnt",
-        "repo": "nvim-myastro",
-        "rev": "6ba30a2142e8b23d9c4ec5ab480a6cbe6b263532",
-        "type": "github"
-      },
-      "original": {
-        "owner": "upnt",
-        "repo": "nvim-myastro",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "nixpkgs": "nixpkgs",
-        "nixpkgs-darwin": "nixpkgs-darwin",
-        "nvim-config": "nvim-config"
+        "nixpkgs-darwin": "nixpkgs-darwin"
       }
     }
   },
