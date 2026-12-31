@@ -1,11 +1,11 @@
 {{ if ne .chezmoi.os "windows" }}
 [credential "https://github.com"]
 	helper = 
-	helper = !/usr/bin/gh auth git-credential
+	helper = !gh auth git-credential
 	
 [credential "https://gist.github.com"]
 	helper = 
-	helper = !/usr/bin/gh auth git-credential
+	helper = !gh auth git-credential
 {{ end }}
 [user]
 	name = upnt
@@ -14,11 +14,16 @@
 [core]
 	editor = nvim
 	pager = delta
-	ignorecase = false
 	
 [init]
 	defaultBranch = main
-	
+
+# ghq: リポジトリの置き場所と、`ghq get <repo>` で owner を省いたときの owner。
+# 環境変数（GHQ_ROOT）でなくここに書くと、シェルから起動しないプログラムや Windows でも同じになる
+[ghq]
+	root = ~/workspace
+	user = upnt
+
 [diff]
 	tool = nvimdiff
 

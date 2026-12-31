@@ -1,8 +1,5 @@
 #!/bin/zsh
 
-# load functions
-fpath+="$ZDOTDIR/.zsh_functions"
-
 # Use emacs keybindings even if our EDITOR is set to vi
 bindkey -e
 
@@ -10,47 +7,41 @@ bindkey -e
 HISTSIZE=1000
 SAVEHIST=1000
 HISTFILE="$ZDOTDIR/.zsh_history"
+setopt histignorealldups sharehistory
 
-# # enable color support of ls and also add handy aliases
-# if [ -x /usr/bin/dircolors ]; then
-#     test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
-#     alias rcd='cd $(ls --color=never | shuf | head -n 1)'
-#     alias dir='dir --color=auto'
-#     alias vdir='vdir --color=auto'
-# 
-#     alias fgrep='fgrep --color=auto'
-#     alias egrep='egrep --color=auto'
-# fi
+# プラグイン（packages/shell-plugins.nix。Nix で版を固定している）
+_plugins="{{ template "nix-share" . }}/zsh"
+[[ -d $_plugins ]] || _plugins=
 
+# 補完関数（compinit より前に fpath に入れる）
+typeset -U fpath
+# Nix で入れたコマンドが同梱している補完。NIX_PROFILES は優先度の低い順に並ぶ。
+# NixOS では /etc/zshenv が同じことをしているが、他の OS の Nix はしないのでここで行う。
+for _p in ${(z)NIX_PROFILES}; do
+    fpath=("$_p/share/zsh/site-functions" "$_p/share/zsh/vendor-completions" $fpath)
+done
+unset _p
+[[ -n $_plugins ]] && fpath=("$_plugins/completions" "$_plugins/pure" $fpath)
 
-# Use modern completion system
+# 補完。ダンプは 1 日 1 回だけ作り直し、それ以外は検査を省いて読む。
+# （OS 全体の compinit は NixOS では無効にし、Ubuntu では skip_global_compinit で止めている）
 autoload -Uz compinit
-
-if [ -f "$ZDOTDIR/.zcompdump" ]; then
-    local now=$(date +"%s")
-    local updated=$(date -r "$ZDOTDIR/.zcompdump" +"%s")
-    local threshold=$((60 * 60 * 24))
-    if [ $((${now} - ${updated})) -gt ${threshold} ]; then
-        compinit -d $ZDOTDIR/.zcompdump
-        echo "Create $ZDOTDIR/.zcompdump"
-    else
-        compinit -C
-    fi
+_fresh_dump=("$ZDOTDIR"/.zcompdump(N.mh-24))
+if (( $#_fresh_dump )); then
+    compinit -C -d "$ZDOTDIR/.zcompdump"
 else
-    compinit -d $ZDOTDIR/.zcompdump
-    echo "Create $ZDOTDIR/.zcompdump"
+    compinit -d "$ZDOTDIR/.zcompdump"
 fi
+unset _fresh_dump
 
 zstyle ':completion:*' auto-description 'specify: %d'
 zstyle ':completion:*' completer _expand _complete _correct _approximate
 zstyle ':completion:*' format 'Completing %d'
 zstyle ':completion:*' group-name ''
-zstyle ':completion:*' menu select=2
+zstyle ':completion:*' menu select=long
 zstyle ':completion:*:default' list-colors ${(s.:.)LS_COLORS}
-zstyle ':completion:*' list-colors ''
 zstyle ':completion:*' list-prompt %SAt %p: Hit TAB for more, or the character to insert%s
 zstyle ':completion:*' matcher-list '' 'm:{a-z}={A-Z}' 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=* l:|=*'
-zstyle ':completion:*' menu select=long
 zstyle ':completion:*' select-prompt %SScrolling active: current selection at %p%s
 zstyle ':completion:*' use-compctl false
 zstyle ':completion:*' verbose true
@@ -58,156 +49,21 @@ zstyle ':completion:*' verbose true
 zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*=0=01;31'
 zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
 
-setopt histignorealldups sharehistory
-
-# alias
-function confirm_exit() {
-  local last_status=$?
-  local last_pane=false
-  if [[ -n $TMUX ]]; then
-    if [ "$(tmux list-windows | wc -l)" -eq 1 ]; then
-      if [ "$(tmux list-panes | wc -l)" -eq 1 ]; then
-        last_pane=true
-      fi
-    fi
-  fi
-  
-  if "${last_pane}"; then
-    echo -n "セッションを終了しますか？(y/N): "
-    read answer
-    if [[ "$answer" == "y" ]]; then
-      builtin exit $last_status
-    fi
-  else
-      builtin exit $last_status
-  fi
-}
-
-alias exit=confirm_exit
-
-if type "bat" > /dev/null 2>&1; then
-    alias cat='bat'
-fi
-if type "rg" > /dev/null 2>&1; then
-    alias grep='rg'
-fi
-if type "lsd" > /dev/null 2>&1; then
-    alias ls='lsd -l --blocks "git,user,group,name"'
-    
-    alias lt='lsd --tree --depth 2 --blocks "name"'
-    alias ll='lsd -l'
-else
-    alias lt='ls --tree'
-    alias ll='ls -lA'
+# fzf のキーバインド（Ctrl-R / Ctrl-T / Alt-C）と補完。起動時に読まないとキーが使えない
+if (( $+commands[fzf] )); then
+    source <(command fzf --zsh)
 fi
 
-alias la='ls -a'
-
-if [[ -d "$HOME/.fzf" ]]; then
-    function fzf() {
-        unfunction "$0"
-    	# source <(fzf --zsh)
-        {{ output (joinPath (.chezmoi.homeDir) ".fzf/bin/fzf") "--zsh" }}
-        alias fzf="fzf --tmux 90% --style full"
-        fzf --tmux 90% --style full "$@"
-    }
-
+# プロンプトと入力中の表示
+if [[ -n $_plugins ]]; then
+    autoload -Uz promptinit && promptinit && prompt pure
+    source "$_plugins/autosuggestions/zsh-autosuggestions.zsh"
+    # 構文の色付けは最後に読む
+    source "$_plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh"
 fi
+unset _plugins
 
-# config
-# Add an "alert" alias for long running commands.  Use like so:
-#   sleep 10; alert
-alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(history|tail -n1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"'
+# エイリアス（bash と共通）
+source "$HOME/.local/aliases.sh"
 
-source "$HOME/.local/share/zinit/zinit.git/zinit.zsh"
-autoload -Uz _zinit
-(( ${+_comps} )) && _comps[zinit]=_zinit
-
-zinit ice compile'(pure|async).zsh' pick'async.zsh' src'pure.zsh'
-
-# Load a few important annexes, without Turbo
-# (this is currently required for annexes)
-
-zinit light sindresorhus/pure
-
-zinit wait lucid light-mode for \
- atinit"ZINIT[COMPINIT_OPTS]=-C; zicompinit; zicdreplay" \
-    zdharma-continuum/fast-syntax-highlighting \
- blockf \
-    zsh-users/zsh-completions \
- atload"!_zsh_autosuggest_start" \
-    zsh-users/zsh-autosuggestions
-    
-### End of Zinit's installer chunk
 [[ -f "$HOME/.local/zsh_local/.zshrc" ]] && source "$HOME/.local/zsh_local/.zshrc"
-
-if [[ -n "$FAST_ZSH_LOAD" ]]; then
-    return
-fi
-
-# load envs
-if [[ -d "$PYENV_ROOT" ]]; then
-    fpath+="$PYENV_ROOT/completions"
-    
-    # eval "$(pyenv init -)"
-    {{ output (joinPath (.chezmoi.homeDir) ".pyenv/bin/pyenv") "init" "-" | trim }}
-    
-	# eval "$(pyenv virtualenv-init -)"
-    {{ output (joinPath (.chezmoi.homeDir) ".pyenv/bin/pyenv") "virtualenv-init" "-" | trim }}
-	
-	eval "$(pip completion --zsh)"
-fi
-
-
-if [[ -d "$NODENV_ROOT" ]]; then
-    fpath+="$NODENV_ROOT/completions"
-    
-    # eval "$(nodenv init - zsh)"
-    {{ output (joinPath (.chezmoi.homeDir) ".nodenv/bin/nodenv") "init" "-" "zsh" | trim }}
-fi
-
-if [[ -d "$RBENV_ROOT" ]]; then
-    fpath+="$RBENV_ROOT/completions"
-    
-    # eval "$(rbenv init -)"
-    {{ output (joinPath (.chezmoi.homeDir) ".rbenv/bin/rbenv") "init" "-" | trim }}
-fi
-
-
-if [[ -d "$LUAENV_ROOT" ]]; then
-    fpath+="$LUAENV_ROOT/completions"
-    
-    # eval "$(luaenv init -)"
-    {{ output (joinPath (.chezmoi.homeDir) ".luaenv/bin/luaenv") "init" "-" | trim }}
-fi
-
-
-if [[ -d "$JENV_ROOT" ]]; then
-    fpath+="$JENV_ROOT/completions"
-    function _jenv_init() {
-        eval "$(jenv init -)"
-        jenv enable-plugin export
-    }
-    function jenv() {
-        unset -f jenv
-        _jenv_init
-        jenv "$@"
-    }
-    function java() {
-        unset -f java
-        _jenv_init
-        java "$@"
-    }
-fi
-
-if [[ -d "$PLENV_ROOT" ]]; then
-    # eval "$(plenv init -)"
-    {{ output (joinPath (.chezmoi.homeDir) ".plenv/bin/plenv") "init" "-" | trim }}
-fi
-
-# eval "$(direnv hook zsh)"
-{{ output (joinPath (.chezmoi.homeDir) ".local/bin/direnv") "hook" "zsh" | trim }}
-
-autoload -Uz _chezmoi
-
-# zprof

@@ -1,0 +1,3 @@
+# Debian 系で apt から入れる GUI アプリ。1 行に 1 パッケージ。
+# Google Chrome は公式の .deb で入れる（README を参照）。
+alacritty

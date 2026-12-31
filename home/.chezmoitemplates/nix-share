@@ -1,0 +1,10 @@
+{{- /*
+  packages/shell-plugins.nix（zsh / tmux のプラグイン、alacritty のテーマ）の置き場所。
+  NixOS では systemPackages として /run/current-system/sw に、
+  それ以外では `nix profile` で ~/.nix-profile に入る。
+*/ -}}
+{{- if and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "nixos") -}}
+/run/current-system/sw/share/dotfiles
+{{- else -}}
+{{ .chezmoi.homeDir }}/.nix-profile/share/dotfiles
+{{- end -}}

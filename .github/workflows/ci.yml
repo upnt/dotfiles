@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule: [{ cron: "0 0 1 * *" }]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Actions はコミットで固定する（更新は .github/dependabot.yml が PR を作る）
+
+jobs:
+  # NixOS の全ホストと共通パッケージをビルドする
+  nix:
+    strategy:
+      fail-fast: false
+      matrix:
+        # aarch64 では NixOS のホストはなく、共通パッケージだけをビルドする
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      # 依存はほぼすべて cache.nixos.org から取れるので、キャッシュより先にディスクの空きが足りなくなる。
+      # GNOME を含むシステム全体を置けるよう、使わない SDK を消す。
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      - name: nix flake check
+        run: nix flake check --print-build-logs
+      - name: Build common packages
+        run: nix build .#default --print-build-logs
+
+  # NixOS 以外の Linux で、README の手順（ユーザーの層）を最初から実行する
+  linux:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:stable", "ubuntu:24.04", "fedora:latest", "archlinux:latest"]
+    container: ${{ matrix.image }}
+    steps:
+      - name: System layer (packages and a non-root user)
+        run: |
+          if command -v apt-get >/dev/null; then
+            apt-get update && apt-get install -y sudo git curl xz-utils ca-certificates zsh
+          elif command -v dnf >/dev/null; then
+            dnf install -y sudo git curl xz zsh findutils
+          elif command -v pacman >/dev/null; then
+            pacman -Syu --noconfirm sudo git curl xz zsh
+          fi
+          useradd -m -s "$(command -v zsh)" tester
+          echo 'tester ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/tester
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Install Nix (single-user, no systemd in containers)
+        run: sudo -u tester -H bash -c 'sh <(curl -fsSL https://nixos.org/nix/install) --no-daemon --yes'
+      - name: User layer (packages, then config files)
+        run: |
+          cp -r "$GITHUB_WORKSPACE" /home/tester/dotfiles
+          chown -R tester /home/tester/dotfiles
+          sudo -u tester -H bash -c '
+            . ~/.nix-profile/etc/profile.d/nix.sh
+            nix --extra-experimental-features "nix-command flakes" profile add ~/dotfiles
+            chezmoi init --apply --source ~/dotfiles'
+      # nix.sh を自分では読まない。chezmoi が上書きした ~/.profile / ~/.zshenv だけで PATH が通ること
+      - name: Check the result
+        run: |
+          # Fedora / Arch の /etc/skel が置く ~/.bash_profile は chezmoi が上書きし、~/.profile が読まれること
+          sudo -u tester -H bash -l -c 'command -v nvim chezmoi tm && test "$EDITOR" = nvim'
+          sudo -u tester -H bash -l -i -c 'declare -F __fzf_history__ && test "$FZF_DEFAULT_OPTS" = "--style full"'
+          sudo -u tester -H zsh -l -i -c '
+            set -e
+            command -v nvim tmux chezmoi rg tm
+            test -f ~/.gitconfig && test -f ~/.config/nvim/init.lua
+            # Neovim の設定がエラーなく読み込めること（vim.pack が nvim-pack-lock.json の版を入れる）
+            nvim --headless "+lua if #vim.v.errmsg > 0 then vim.cmd.cquit() end" +qa
+            # プラグインと、Nix のパッケージが同梱している補完を読めること
+            (( $+functions[prompt_pure_setup] ))
+            (( ${+_comps[gh]} ))
+            # fzf のキーバインドは起動時に読まれていること
+            (( ${+widgets[fzf-history-widget]} ))
+            tmux -f ~/.tmux.conf new-session -d && tmux show -g status-left | grep -q "#S" && tmux kill-server'
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Install Nix
+        run: sh <(curl -fsSL https://nixos.org/nix/install) --daemon --yes
+      - name: User layer (packages, then config files)
+        run: |
+          . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+          nix --extra-experimental-features "nix-command flakes" profile add "$PWD"
+          chezmoi init --apply --source "$PWD"
+      - name: Check the result
+        run: |
+          test -f ~/.gitconfig && test -f ~/.config/nvim/init.lua
+          zsh -l -i -c 'command -v nvim && (( ${+_comps[gh]} )) && nvim --headless "+lua if #vim.v.errmsg > 0 then vim.cmd.cquit() end" +qa'
+
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Validate winget configuration
+        shell: pwsh
+        run: winget configure validate -f packages/windows.winget --disable-interactivity
+      - name: User layer (chezmoi)
+        shell: pwsh
+        run: |
+          winget install --id twpayne.chezmoi -e --source winget --accept-source-agreements --accept-package-agreements --disable-interactivity
+          $env:Path += ";$env:LOCALAPPDATA\Microsoft\WinGet\Links"
+          chezmoi init --apply --source $PWD
+          if (-not (Test-Path "$HOME\.gitconfig")) { exit 1 }
+          # PowerShell のプロファイルは $PROFILE（「ドキュメント」の下）に置かれること
+          if (-not (Test-Path $PROFILE)) { exit 1 }
+          if (-not (Test-Path (Join-Path (Split-Path $PROFILE) "powershell.config.json"))) { exit 1 }
+
+  # ルールセット（main）で必須にするチェック。ほかのジョブがすべて成功したときだけ成功する。
+  # matrix のジョブ名は対象を変えるたびに変わるので、変わらないこの名前だけを必須にする。
+  ci:
+    if: always()
+    needs: [nix, linux, macos, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every job succeeded
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1

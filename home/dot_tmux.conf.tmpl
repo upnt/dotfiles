@@ -1,8 +1,9 @@
 set-option -g mouse on
 set-window-option -g mode-keys vi
 
-unbind c
-bind c run-shell "~/.local/bin/_new-window-wrapper"
+bind c new-window -c '#{pane_current_path}'
+# ghq のリポジトリを選んで、そのセッションに移る（tm は packages/tm）
+bind g display-popup -E -w 80% -h 80% tm
 bind h select-pane -L
 bind j select-pane -D
 bind k select-pane -U
@@ -13,8 +14,9 @@ bind '"' split-window -v -c '#{pane_current_path}'
 
 set-option -sg escape-time 10
 set-option -g focus-events on
-set-option -g default-shell /usr/bin/zsh
-set-option -g default-command /usr/bin/zsh
+# ログインシェル（$SHELL）をログインシェルとしてではなく起動する。
+# zsh の場所は OS ごとに違う（NixOS: /run/current-system/sw/bin, macOS: /bin）ので固定しない。
+set-option -g default-command "${SHELL}"
 set-option -g default-terminal "tmux-256color"
 set-option -ga terminal-overrides ",xterm-256color:RGB"
 set-option -as terminal-features ",gnome*:RGB"
@@ -22,21 +24,17 @@ set-option -as terminal-features ",gnome*:RGB"
 set-option -g status-position top
 
 set -g set-clipboard off
-{{ if eq .chezmoi.os "linux" }}
-{{   if (.chezmoi.kernel.osrelease | lower | contains "microsoft") }}
-# for Wayland?
-# set -s copy-command 'wl-clip'
-{{   else }}
-set -s copy-command 'xsel -i'
-{{   end }}
-{{ end }}
+{{- if eq .chezmoi.os "darwin" }}
+set -s copy-command 'pbcopy'
+{{- else if eq .chezmoi.os "linux" }}
+# X11 / Wayland はセッションごとに決まるので、起動時に選ぶ（どちらも PRIMARY に入れる）
+if-shell '[ -n "$WAYLAND_DISPLAY" ]' \
+  "set -s copy-command 'wl-copy --primary'" \
+  "set -s copy-command 'xsel -i'"
+{{- end }}
 
+# プラグイン（packages/shell-plugins.nix。Nix で版を固定している）
 set -g @tmux_power_theme 'sky'
-
-set -g @plugin 'tmux-plugins/tpm'
-set -g @plugin 'tmux-plugins/tmux-sensible'
-set -g @plugin 'tmux-plugins/tmux-yank'
-set -g @plugin 'wfxr/tmux-power'
-
-# Press prefix + I to fetch the plugin
-run '~/.tmux/plugins/tpm/tpm'
+run-shell '{{ template "nix-share" . }}/tmux/sensible/sensible.tmux'
+run-shell '{{ template "nix-share" . }}/tmux/yank/yank.tmux'
+run-shell '{{ template "nix-share" . }}/tmux/power/tmux-power.tmux'

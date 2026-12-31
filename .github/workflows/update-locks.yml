@@ -1,0 +1,61 @@
+name: Update lock files
+
+# 外からの変化（DESIGN.md）を取り込む。Actions タブの "Run workflow" から好きなときに実行し、
+# flake.lock と nvim/nvim-pack-lock.json をまとめて更新する PR を 1 つ作る。
+# CI（ci.yml）が通ったらマージする。各マシンへの適用は手動（README の Updates を参照）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write # CI を workflow_dispatch で起動する
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: update-lock-files
+      # FLAKE_UPDATE_TOKEN（個人アクセストークン、任意）があればそれで push と PR を行う
+      HAS_PAT: ${{ secrets.FLAKE_UPDATE_TOKEN != '' }}
+      GH_TOKEN: ${{ secrets.FLAKE_UPDATE_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          token: ${{ secrets.FLAKE_UPDATE_TOKEN || github.token }}
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      - name: Update flake.lock
+        run: nix flake update
+      - name: Update Neovim plugins (nvim-pack-lock.json)
+        run: |
+          # ~/.config/nvim と同じく、設定ディレクトリをリポジトリの nvim/ へのリンクにして更新する
+          mkdir -p "$RUNNER_TEMP/config"
+          ln -s "$PWD/nvim" "$RUNNER_TEMP/config/nvim"
+          XDG_CONFIG_HOME="$RUNNER_TEMP/config" XDG_DATA_HOME="$RUNNER_TEMP/data" \
+          XDG_STATE_HOME="$RUNNER_TEMP/state" XDG_CACHE_HOME="$RUNNER_TEMP/cache" \
+            nix run .#editor -- --headless "+lua vim.pack.update(nil, { force = true })" +qa
+      - id: pr
+        name: Open or update the pull request
+        run: |
+          if git diff --quiet; then
+            echo "Everything is up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git commit -am "Update lock files"
+          git push --force origin "$BRANCH"
+          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = 0 ]; then
+            gh pr create --head "$BRANCH" --title "Update lock files" \
+              --body "flake.lock and nvim/nvim-pack-lock.json, updated by the Update lock files workflow."
+          fi
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+      # 既定の GITHUB_TOKEN による push や PR では、pull_request のワークフローが起動しない
+      # （GitHub の仕様。workflow_dispatch は例外）。そこで PR のブランチで CI を直接起動する。
+      # 結果は同じコミットのチェックとして PR に表示される。
+      - name: Run CI on the pull request branch
+        if: steps.pr.outputs.pushed == 'true' && env.HAS_PAT != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"

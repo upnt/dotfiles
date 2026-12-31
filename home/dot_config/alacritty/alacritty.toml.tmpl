@@ -1,0 +1,39 @@
+[general]
+import = [
+  # テーマは Nix の alacritty-theme（packages/shell-plugins.nix）から読む
+  "{{ template "nix-share" . }}/alacritty-themes/monokai_pro.toml"
+]
+
+[terminal.shell]
+# zsh の場所は OS ごとに違う（NixOS に /bin/zsh はない）ので PATH から探す
+program = "/usr/bin/env"
+args = ["zsh", "-l"]
+
+[env]
+TERM = "xterm-256color"
+
+[font]
+size = 16
+
+[font.bold]
+family = "UDEV Gothic 35NFLG"
+style = "Bold"
+
+[font.bold_italic]
+family = "UDEV Gothic 35NFLG"
+style = "BoldItalic"
+
+[font.italic]
+family = "UDEV Gothic 35NFLG"
+style = "Italic"
+
+[font.normal]
+family = "UDEV Gothic 35NFLG"
+style = "Regular"
+
+[window]
+opacity = 0.85
+{{- if eq .chezmoi.os "darwin" }}
+# macOS だけの値（タイトルバーを透過する）
+decorations = "Transparent"
+{{- end }}

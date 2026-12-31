@@ -1,0 +1,5 @@
+{{- /*
+  ~/.config/nvim はリポジトリの nvim/ へのリンク。vim.pack が更新した nvim-pack-lock.json が
+  そのままリポジトリの差分になる（コピーだと置いた先だけが変わる）。
+*/ -}}
+{{ joinPath .chezmoi.sourceDir ".." "nvim" }}

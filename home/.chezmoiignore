@@ -1,13 +1,5 @@
-# Ignore all scripts
-.chezmoiscripts/windows/*
-.chezmoiscripts/linux/*/*
-.chezmoiscripts/darwin/*
-
 {{- if eq .chezmoi.os "windows" }}
 # for windows
-
-!.chezmoiscripts/windows/*
-.latexmkrc
 .tmux.conf
 .local/
 .config/
@@ -15,31 +7,33 @@
 
 .zshenv
 .profile
+.bashrc
+.bash_profile
 
+# PowerShell のプロファイル: 「ドキュメント」の場所（.chezmoi.toml.tmpl で調べる）にあるほうだけを置く
+{{-   $docs := get . "documentsDir" | default "Documents" }}
+{{-   if eq $docs "Documents" }}
+OneDrive/
+{{-   else if eq $docs "OneDrive/Documents" }}
+Documents/PowerShell/
+{{-   else }}
+{{      fail (printf "「ドキュメント」フォルダ（%s）に対応していない。home/Documents/PowerShell と同じものを home/%s/PowerShell に追加すること" $docs $docs) }}
+{{-   end }}
+{{- else }}
+# PowerShell のプロファイル（Windows だけ。Unix の pwsh は使わない）
+Documents/PowerShell/
+OneDrive/
 {{- end }}
 
-
 {{- if eq .chezmoi.os "linux" }}
-# for linux
-
-AppData/
-
-{{-   if (.chezmoi.osRelease.idLike | lower | contains "debian") }}
-# debian
-!.chezmoiscripts/linux/00_debian/*
+{{-   if eq .chezmoi.osRelease.id "nixos" }}
+# NixOS: フォントは fonts.packages で入る
+.config/fontconfig/
 {{-   end }}
-{{-   if (.chezmoi.kernel.osrelease | lower | contains "microsoft") }}
-# wsl
-!.chezmoiscripts/linux/01_wsl/*
-.icons/
-{{-   else }}
-# gui
-!.chezmoiscripts/linux/01_flatpak/*
-{{-   end }}
-
 {{- end }}
 
 {{- if eq .chezmoi.os "darwin" }}
-# for macOS
-!.chezmoiscripts/darwin/*
+# for macOS（fontconfig とアイコンテーマは使わない）
+.config/fontconfig/
+.icons/
 {{- end }}

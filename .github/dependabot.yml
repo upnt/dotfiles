@@ -1,0 +1,7 @@
+# GitHub Actions の版（ワークフローではコミットで固定している）を上げる PR を作る
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
