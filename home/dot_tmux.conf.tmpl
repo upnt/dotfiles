@@ -27,15 +27,10 @@ set -g set-clipboard off
 {{- if eq .chezmoi.os "darwin" }}
 set -s copy-command 'pbcopy'
 {{- else if eq .chezmoi.os "linux" }}
-{{-   if (.chezmoi.kernel.osrelease | lower | contains "microsoft") }}
-# WSLg の Wayland 経由で Windows のクリップボードに入る
-set -s copy-command 'wl-copy'
-{{-   else }}
 # X11 / Wayland はセッションごとに決まるので、起動時に選ぶ（どちらも PRIMARY に入れる）
 if-shell '[ -n "$WAYLAND_DISPLAY" ]' \
   "set -s copy-command 'wl-copy --primary'" \
   "set -s copy-command 'xsel -i'"
-{{-   end }}
 {{- end }}
 
 # プラグイン（packages/shell-plugins.nix。Nix で版を固定している）

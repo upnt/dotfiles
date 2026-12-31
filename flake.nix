@@ -72,7 +72,7 @@
         };
     in
     {
-      # NixOS 以外（他の Linux / WSL / macOS）で `nix profile add` して使う共通パッケージ
+      # NixOS 以外（他の Linux / macOS）で `nix profile add` して使う共通パッケージ
       packages = forAllSystems (pkgs: {
         default = pkgs.buildEnv {
           name = "dotfiles-common";

@@ -35,7 +35,8 @@ without these dotfiles.
 ## Where development happens
 
 **Toolchains live in project containers.** A project defines only what its CI needs, as a container
-image that CI itself runs in. The host has no language toolchains or language servers.
+image that CI itself runs in. The host has no language toolchains or language servers. This holds on
+every host system, Windows included: Windows uses Docker like the others, and WSL is not used.
 
 **The editor runs inside the project container.** A separate Neovim plugin, in the manner of
 VS Code's Dev Containers, starts the project's image unchanged, mounts the editor layer (below) into
@@ -60,9 +61,9 @@ This repository provides:
 
 ## Open questions
 
-- **macOS hosts**: the host's Nix store holds Darwin builds, which Linux containers cannot run. The
-  editor layer has to be built for Linux separately (for example with a Linux builder).
-- **Windows**: whether development on Windows always goes through WSL, so that Windows itself keeps
-  only GUI applications.
+- **Where the editor layer is built on macOS and Windows**: containers need a Linux build, but macOS
+  hosts hold Darwin builds and Windows has no Nix. A candidate that works the same on every system:
+  build the flake inside a Nix container into a Docker volume holding `/nix`, and mount that volume
+  read-only into project containers (on Linux hosts this duplicates the host's store).
 - **Plugins added per project**: `vim.pack` keeps one lock file in the configuration directory; how
   project-specific plugins get their own lock is for the container plugin to decide.

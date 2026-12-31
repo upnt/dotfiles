@@ -31,7 +31,6 @@ The rules behind the layout and the planned editor and container setup are in [D
 | NixOS | Nix | Nix |
 | Debian / Ubuntu | Nix | apt (Debian 13 / Ubuntu 26.04 or later) |
 | Other Linux distributions | Nix | — |
-| WSL | Nix | — (use Windows) |
 | macOS | Nix | not yet configured (nix-darwin) |
 | Windows | winget | winget |
 
@@ -72,7 +71,7 @@ gh auth login   # git uses gh for GitHub credentials (.gitconfig)
 
 Commit and push the new host. Machines are never updated automatically: see [Updates](#updates).
 
-#### Other Linux / WSL
+#### Other Linux
 
 ```bash
 # System (once). Other distributions: install curl, git, xz and zsh with their package manager.
@@ -87,7 +86,7 @@ nix --extra-experimental-features "nix-command flakes" profile add ~/.local/shar
 chezmoi apply
 gh auth login   # git uses gh for GitHub credentials (.gitconfig)
 
-# GUI (once, Debian family except WSL). Needs Debian 13 / Ubuntu 26.04 or later: alacritty.toml uses
+# GUI (once, Debian family). Needs Debian 13 / Ubuntu 26.04 or later: alacritty.toml uses
 # Alacritty 0.14+ keys, and older releases ship 0.13. apt is used rather than Nix so that the
 # distribution's GPU driver works without a wrapper.
 sudo apt-get install -y $(grep -vE '^\s*(#|$)' ~/.local/share/chezmoi/packages/debian-gui.txt)
@@ -160,7 +159,7 @@ Versions are pinned by `flake.lock` and `nvim/nvim-pack-lock.json`. To update th
 | OS | System | User packages | Config files |
 |---|---|---|---|
 | NixOS | `sudo nixos-rebuild switch --flake ~/.local/share/chezmoi` after `chezmoi update` | (part of the system) | `chezmoi update` |
-| Other Linux / WSL / macOS | OS's own updater | `nix profile upgrade --all` after `chezmoi update` | `chezmoi update` |
+| Other Linux / macOS | OS's own updater | `nix profile upgrade --all` after `chezmoi update` | `chezmoi update` |
 | Windows | `winget configure -f ...` / `winget upgrade --all` | (part of the system) | `chezmoi update` |
 
 `chezmoi update` pulls the clone in `~/.local/share/chezmoi`; `nixos-rebuild` and
@@ -192,7 +191,7 @@ pull request is then made with it, and CI starts as for any other pull request.
 
 ## Features
 
-### Unix-like (NixOS, Debian family, other Linux, WSL, macOS)
+### Unix-like (NixOS, Debian family, other Linux, macOS)
 
 The same CLI tools, shell and editor everywhere, pinned by `flake.lock`.
 
@@ -206,7 +205,8 @@ The same CLI tools, shell and editor everywhere, pinned by `flake.lock`.
 
 ### Windows
 
-Native Windows tools from winget, with the same CLI tools where they exist. For Unix tooling, use WSL.
+Native Windows tools from winget, with the same CLI tools where they exist. Development happens in
+Docker containers, as on the other systems (see DESIGN.md); WSL is not used.
 
 - PowerShell with pure-pwsh and the same `ll` / `lt` as on Unix; `tm` changes to a ghq repository (no tmux)
 - Neovim (no config yet: see DESIGN.md), Visual Studio Code, Visual Studio

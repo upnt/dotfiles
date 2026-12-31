@@ -30,10 +30,6 @@ OneDrive/
 # NixOS: フォントは fonts.packages で入る
 .config/fontconfig/
 {{-   end }}
-{{-   if .chezmoi.kernel.osrelease | lower | contains "microsoft" }}
-# wsl (GUI は Windows 側を使う)
-.icons/
-{{-   end }}
 {{- end }}
 
 {{- if eq .chezmoi.os "darwin" }}

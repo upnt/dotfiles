@@ -1,4 +1,4 @@
-# Unix 系（NixOS / Debian 系 / WSL / macOS）で共通の CLI。フォントは fonts.nix。
+# Unix 系（NixOS / Debian 系 / macOS）で共通の CLI。フォントは fonts.nix。
 # NixOS 以外では `nix profile` で、NixOS では systemPackages として入れる。
 pkgs:
 with pkgs;

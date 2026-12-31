@@ -1,0 +1,10 @@
+#!/bin/zsh
+# どのマシンでも同じ設定だけを書く。環境変数は bash と共通（~/.local/env.sh）。
+# マシン固有のもの（/opt 以下のツールなど）は ~/.local/zsh_local/.zprofile に書く。
+# 言語のツールチェーンはホストに置かず、プロジェクトのコンテナに置く（DESIGN.md）。
+
+typeset -U path # PATH の重複を除く
+
+emulate sh -c '. "$HOME/.local/env.sh"'
+
+[[ -f "$HOME/.local/zsh_local/.zprofile" ]] && source "$HOME/.local/zsh_local/.zprofile"
