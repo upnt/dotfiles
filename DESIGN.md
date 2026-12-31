@@ -48,22 +48,38 @@ pieces below in fixed places and forms.
 This repository provides:
 
 1. **Host**: terminal, shell, tmux, git, and Neovim as the UI client.
-2. **Editor layer** (Linux, built with Nix, pinned by `flake.lock`, mounted read-only): Neovim, git,
-   fzf, ripgrep, fd, tree-sitter and a C compiler for its parsers. Nix builds are self-contained down
-   to the C library, so the layer runs in any Linux image (glibc or musl). Language servers are
-   separate per-language outputs (for example `lsp-python`); the plugin mounts only those for the
-   project's languages. A language server that must match the project's toolchain (such as
-   rust-analyzer with rustc) comes from the project image instead.
+2. **Editor layer** (Linux, built with Nix, pinned by `flake.lock`): Neovim, git, fzf, ripgrep, fd,
+   tree-sitter and a C compiler for its parsers. Nix builds are self-contained down to the C library,
+   so the layer runs in any Linux image (glibc or musl). Language servers are separate per-language
+   outputs (for example `lsp-python`). A language server that must match the project's toolchain
+   (such as rust-analyzer with rustc) comes from the project image instead.
 3. **Editor configuration**: `init.lua` and `nvim-pack-lock.json`, using Neovim's built-in plugin
    manager (`vim.pack`). All plugins load at startup; they are few: appearance, syntax highlighting
    (nvim-treesitter, whose pinned revision also pins its parsers) and fuzzy finding (fzf-lua).
    Language support uses Neovim's built-in LSP client (`vim.lsp.config` / `vim.lsp.enable`).
 
+## How the editor layer reaches containers
+
+**Built locally, inside a Nix container.** Containers need Linux builds, but a macOS host's Nix store
+holds Darwin builds and Windows has no Nix. So on every host system the plugin builds the flake in a
+Nix container, the same way everywhere. Nothing is built ahead of time in CI: almost everything is
+already a binary on cache.nixos.org, so a local build mostly downloads, and `flake.lock` makes it
+identical to a CI build. Building locally also lets each user's own flake define their editor layer,
+and uncommitted changes can be tried at once.
+
+**One shared store, a different selection per container.** The build goes into a Docker volume that
+holds `/nix`, mounted read-only into every project container. Store paths are named by their content
+and never change once written, so any number of containers can share them safely. What differs per
+container is only the selection: the base layer plus the language servers of that project, built as
+one package whose `bin` the plugin puts on that container's `PATH`. VS Code's Dev Containers split
+things the same way: the server, immutable per version, sits in a shared `vscode` volume, while the
+extensions installed for each container live in that container. On a Linux host the volume
+duplicates the host's own store; that costs disk space and is accepted for one mechanism on every
+system.
+
 ## Open questions
 
-- **Where the editor layer is built on macOS and Windows**: containers need a Linux build, but macOS
-  hosts hold Darwin builds and Windows has no Nix. A candidate that works the same on every system:
-  build the flake inside a Nix container into a Docker volume holding `/nix`, and mount that volume
-  read-only into project containers (on Linux hosts this duplicates the host's store).
-- **Plugins added per project**: `vim.pack` keeps one lock file in the configuration directory; how
-  project-specific plugins get their own lock is for the container plugin to decide.
+- **Plugins added per project**: `vim.pack` keeps one lock file in the configuration directory, and
+  its installed plugins are git checkouts that change on update, so they are per-container state like
+  VS Code's extensions. Whether project plugins stay per container or are built into the shared store,
+  and how they get their own lock, are decided together in the container plugin.
