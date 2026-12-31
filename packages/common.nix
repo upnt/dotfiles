@@ -40,6 +40,9 @@ with pkgs;
   # dotfiles
   chezmoi
 
+  # 自作のコマンド（packages/<名前>/）
+  (callPackage ./tm { })
+
   # AI（unfree。flake.nix で allowUnfree にしている）
   claude-code
 

@@ -1,7 +1,0 @@
-#!/usr/bin/env zsh
-# 変更のあるファイルを fzf で選んで git diff を表示する。引数は git diff にそのまま渡す。
-file=$(fd -t f --hidden --color=always --exclude=".git/" |
-    fzf --ansi --reverse --preview "git diff $* -- {}" --preview-window=up:60%)
-if [[ -n $file ]]; then
-    git diff "$@" -- "$file"
-fi

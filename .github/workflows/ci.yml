@@ -71,7 +71,7 @@ jobs:
           sudo -u tester -H bash -l -c 'command -v nvim chezmoi'
           sudo -u tester -H zsh -l -i -c '
             set -e
-            command -v nvim tmux chezmoi rg
+            command -v nvim tmux chezmoi rg tm
             test -f ~/.gitconfig && test -f ~/.config/nvim/init.lua
             # プラグインと、Nix のパッケージが同梱している補完を読めること
             (( $+functions[prompt_pure_setup] ))

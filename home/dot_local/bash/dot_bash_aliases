@@ -19,7 +19,6 @@ alias l='ls -CF'
 # zsh と共通のエイリアス（lsd があれば上の ls を置き換える）
 . "$HOME/.local/aliases.sh"
 
-# fdiff / gclone / ftm は ~/.local/bin のスクリプトを使う
 if type "fzf" >/dev/null 2>&1; then
   alias fzf="fzf --tmux 90% --style full"
 

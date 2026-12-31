@@ -10,6 +10,7 @@ Packages are managed per OS (Nix / winget), and config files are placed by chezm
 | Path | Role |
 |---|---|
 | `flake.nix`, `packages/common.nix`, `packages/fonts.nix` | Common CLI tools and fonts for Unix-like systems (Nix) |
+| `packages/tm/` | `tm`: pick a ghq repository with fzf and open its tmux session (`prefix + g` in tmux). Built with shellcheck |
 | `packages/shell-plugins.nix` | zsh / tmux plugins and alacritty themes, pinned by `flake.lock` and referenced from the config files |
 | `nixos/modules/` | NixOS settings shared by all hosts (`base.nix`) and by desktops (`desktop.nix`) |
 | `nixos/hosts/<hostname>/` | Per-machine NixOS settings: generated `hardware-configuration.nix` and a few lines (boot loader, keyboard layout, `stateVersion`). The host list itself, with each host's user, is `hosts` in `flake.nix` |
@@ -207,7 +208,7 @@ The development environment provides a consistent interface and workflow across 
 - [x] Graphical UI
 
   - Graphical, highly functional editor (Neovim with AstroNvim)
-  - Repository management on tmux with fzf
+  - One tmux session per ghq repository, picked with fzf (`tm`, or `prefix + g` in tmux)
 
   ![ui](./images/linux_ui.png)
 

@@ -1,0 +1,10 @@
+# 以前 chezmoi で置いていて、今は使わないファイル。`chezmoi apply` で消える。
+# すべてのマシンで一度 apply したら、この一覧から外してよい。
+.ghuxrc
+.local/bin/_new-window-wrapper
+.local/bin/fcm
+.local/bin/fdiff
+.local/bin/ftm
+.local/bin/gclone
+.local/bin/git-uploaded
+.local/bin/tmux-new-window

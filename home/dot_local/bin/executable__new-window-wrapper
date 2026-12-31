@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-# tmux の prefix + c から呼ばれ、今のセッションにプロジェクトを選んでウィンドウを開く。
-set -euo pipefail
-
-session_name="$(tmux display-message -p '#S')"
-tmux-new-window "$session_name" || exit 0
