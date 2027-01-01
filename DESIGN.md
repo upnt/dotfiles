@@ -1,85 +1,100 @@
-# Design
+# なぜ環境を分けるのか
 
-This repository makes the same working environment on every machine and lets it change safely.
-Every change to it is judged against the rules below.
+[ホーム](README.md) · [構成](CONFIGURATION.md)
 
-## What the repository records
+プロジェクトのために言語の版を変えると、別のプロジェクトが動かなくなる。
+エディタを便利にしただけなのに、ビルドできる条件が変わる。
+このように、無関係な変更が影響し合うことを減らしたい。
 
-**Decisions are written by hand.** Which tools are used, how they are configured, and which major
-version or release channel they follow (for example `nixos-26.11`) are decisions. They change when
-we decide, and they are written in this repository directly.
+そのために、**普段の操作、個人の編集設定、プロジェクトの開発条件を分ける**。
 
-**External changes are pinned and taken in deliberately.** The exact revisions that those decisions
-resolve to (nixpkgs, Neovim plugins, language servers) change upstream on their own. They are pinned
-in lock files (`flake.lock`, `nvim-pack-lock.json`) and updated only on purpose: one update is one
-pull request that updates every lock file at once, so a breakage after an update is explained by
-one diff and undone by one revert.
+<a id="separation"></a>
+## プロジェクトを変えても、操作を変えずに済むように
 
-**Nothing installs itself at run time.** A tool that fetches its own dependencies when it runs
-(such as a package manager inside the editor) bypasses the lock files and is not used for anything
-the lock files can cover.
+端末、シェル、リポジトリ操作、基本編集はマシンに用意する。
+コードを実行・ビルド・テストするための言語や依存は、プロジェクトが用意する。
+個人の見た目やキー操作は、その開発環境へ持ち込める編集設定として分ける。
 
-**Facts about a machine stay with that machine.** Hardware, keyboard layout, host name and the
-limits of an OS family (Windows has no Nix; the Debian family takes GPU-dependent GUI applications
-from apt) differ between machines, not over time. They are kept in per-host or per-platform places
-and do not appear as branches inside shared configuration.
+この分け方なら、プロジェクトの言語を更新するためにホストの言語環境を変更しなくてよい。
+個人の配色やキーを変えるために、チームの開発イメージを変更する必要もない。
 
-**The repository describes only the current setup.** No migration steps or compatibility shims for
-earlier setups: earlier versions are in the git history.
+ホストだけで設定ファイルを編集できることは残す。
+言語支援や実行環境が必要になったら、[プロジェクトの環境へ入る](docs/project.md#connection)。
+ホストへプロジェクト用の道具を追加することで、環境の不足を埋めない。
 
-**Tools are used as they are.** Behavior is changed through each tool's own configuration (its
-config file or environment variables). Standard commands such as `ls`, `cat` and `exit` are not
-redefined; new names (such as `ll`) may be added. Habits and scripts then work the same on machines
-without these dotfiles.
+<a id="project"></a>
+## ビルドできる条件は、プロジェクトが説明できるように
 
-## Where development happens
+言語、依存、ビルド・テストのコマンドと版はプロジェクトが宣言する。
+個人の dotfiles がなくても、CI や別の開発者がその条件を用意できることを目指す。
 
-**Toolchains live in project containers.** A project defines only what its CI needs, as a container
-image that CI itself runs in. The host has no language toolchains or language servers. This holds on
-every host system, Windows included: Windows uses Docker like the others, and WSL is not used.
+編集用に提供したコンパイラや補助ツールは、プロジェクトのビルド依存にはしない。
+解析にプロジェクトの言語や依存が必要な場合も、個人の汎用ツールで置き換えず、その宣言に合わせる。
 
-**The editor runs inside the project container.** A separate Neovim plugin, in the manner of
-VS Code's Dev Containers, starts the project's image unchanged, mounts the editor layer (below) into
-it, and the host attaches to it as a UI (`nvim --remote-ui`). Because the image is the one CI uses,
-the development environment matches CI; the only difference is what is mounted. The plugin has its
-own repository because it has users and a lifecycle of its own; this repository only provides the
-pieces below in fixed places and forms.
+同じイメージでも、CPU、ユーザー、環境変数、マウントは異なりうる。
+共有するのは開発条件の宣言であり、実行結果の完全一致を無条件に保証するものではない。
+[編集用ツールが見える範囲](docs/editor.md#tools) と [CI との違い](docs/project.md#limits) は、現在の構成の説明に記している。
 
-This repository provides:
+<a id="installation"></a>
+## 設定を変えただけで、道具まで更新されないように
 
-1. **Host**: terminal, shell, tmux, git, and Neovim as the UI client.
-2. **Editor layer** (Linux, built with Nix, pinned by `flake.lock`): Neovim, git, fzf, ripgrep, fd,
-   tree-sitter and a C compiler for its parsers. Nix builds are self-contained down to the C library,
-   so the layer runs in any Linux image (glibc or musl). Language servers are separate per-language
-   outputs (for example `lsp-python`). A language server that must match the project's toolchain
-   (such as rust-analyzer with rustc) comes from the project image instead.
-3. **Editor configuration**: `init.lua` and `nvim-pack-lock.json`, using Neovim's built-in plugin
-   manager (`vim.pack`). All plugins load at startup; they are few: appearance, syntax highlighting
-   (nvim-treesitter, whose pinned revision also pins its parsers) and fuzzy finding (fzf-lua).
-   Language support uses Neovim's built-in LSP client (`vim.lsp.config` / `vim.lsp.enable`).
+実行ファイルの導入と、設定ファイルの配置は別々に行う。
+設定を適用したりシェルを起動したりするたびに、パッケージを導入・更新する処理は置かない。
+何が変わったかを、道具の変更と設定の変更に分けて追えるようにする。
 
-## How the editor layer reaches containers
+ただし、固定したプラグインや構文解析用の依存を初めて取得・ビルドすることはある。
+これは準備であり、通常の利用を最新版への自動更新の契機にはしない。
+[初回取得と版更新の違い](docs/editor.md#plugins) を区別する。
 
-**Built locally, inside a Nix container.** Containers need Linux builds, but a macOS host's Nix store
-holds Darwin builds and Windows has no Nix. So on every host system the plugin builds the flake in a
-Nix container, the same way everywhere. Nothing is built ahead of time in CI: almost everything is
-already a binary on cache.nixos.org, so a local build mostly downloads, and `flake.lock` makes it
-identical to a CI build. Building locally also lets each user's own flake define their editor layer,
-and uncommitted changes can be tried at once.
+<a id="shared-state"></a>
+## 同じものを使うことと、同じ状態を使うことを分ける
 
-**One shared store, a different selection per container.** The build goes into a Docker volume that
-holds `/nix`, mounted read-only into every project container. Store paths are named by their content
-and never change once written, so any number of containers can share them safely. What differs per
-container is only the selection: the base layer plus the language servers of that project, built as
-one package whose `bin` the plugin puts on that container's `PATH`. VS Code's Dev Containers split
-things the same way: the server, immutable per version, sits in a shared `vscode` volume, while the
-extensions installed for each container live in that container. On a Linux host the volume
-duplicates the host's own store; that costs disk space and is accepted for one mechanism on every
-system.
+同じ編集設定や、不変の実行ファイルは複数のプロジェクトで再利用できる。
+一方、プロセス、作業ファイル、DB、書き換わるプラグインの実体やキャッシュは、それぞれの利用環境の状態として扱う。
 
-## Open questions
+依存の版を記録しても、作業データを保存したことにはならない。
+ストアを共有しても、プロジェクトのデータまで共有してよいわけではない。
+[保存される状態](docs/environment.md#state) を区別し、復旧が必要なデータは別途バックアップする。
 
-- **Plugins added per project**: `vim.pack` keeps one lock file in the configuration directory, and
-  its installed plugins are git checkouts that change on update, so they are per-container state like
-  VS Code's extensions. Whether project plugins stay per container or are built into the shared store,
-  and how they get their own lock, are decided together in the container plugin.
+認証情報、ソケット、ポート、クリップボードも、環境を越えて接続する範囲を意識する。
+開発環境の分離を、悪意のあるコードに対する安全性の保証とは扱わない。
+
+<a id="platforms"></a>
+## OS の違いは、必要な場所だけで引き受ける
+
+揃えたいのは操作の目的と習慣であり、すべての OS の内部実装ではない。
+Unix と Windows のシェルが違っても、リポジトリを選んで作業へ戻る体験は揃えられる。
+自然に共有できる設定は共有し、OS の違いを隠すためだけの大きな仕組みは作らない。
+
+ハードウェア、キーボード配列、ホスト名はマシン別の設定に置く。
+OS 固有のパスや配置先はその分岐へ閉じ込め、共通設定へマシン名の分岐を増やさない。
+ローカル設定の入口も、マシン固有の事情のために使う。
+
+標準コマンドの意味は変えない。便利な操作は別名で足し、設定のない環境へ移っても通常の操作が通用するようにする。
+
+<a id="updates"></a>
+## 新しい版を取り込んでも、変更の理由を追えるように
+
+道具の採用や操作の変更は、自分で判断する。
+外部のリビジョンはロックファイルへ記録し、通常の Nix・エディタ依存の更新は一つの PR でまとめて確認する。
+方針変更は原則別にし、互換性の修正を同時に行う場合はその理由を残す。
+緊急のセキュリティ修正は、まとめ更新を待たずに取り込める。
+
+版を固定しても、次の版で操作が変わらないとは限らない。
+変わると困る操作は明示的に設定し、更新後に確認する。すべての既定値を写して抱え込むことはしない。
+OS 側のアプリなど、同じ過去版へ戻せない領域も区別する。
+
+マージとマシンへの適用は別。適用は自分のタイミングで行う。
+設定、実行ファイル、稼働中の環境、データは一括では切り替わらないので、[更新と復旧](SETUP.md#update) も分けて考える。
+
+<a id="clarity"></a>
+## 使い方と変更先が分かる、小さな構成を保つ
+
+設定は各ツール本来の形式で書き、短い設定を行数だけのために細分化しない。
+選択を一覧で読めるところへ置き、不必要な自動探索や独自の設定言語へ隠さない。
+重複をなくすことより、何が作用しているか追えることを優先する。
+
+古い構成は Git の履歴に残す。現行設定へ過去の構成の分岐を積み重ねない。
+現在の動作と準備中の構成も混同しない。
+
+実際の仕組みは [構成](CONFIGURATION.md) の各ページで説明している。
