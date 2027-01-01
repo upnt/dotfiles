@@ -7,23 +7,25 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write # CI を workflow_dispatch で起動する
+  contents: read
+
+concurrency:
+  group: update-lock-files
+  cancel-in-progress: false
 
 jobs:
   update:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
-    env:
-      BRANCH: update-lock-files
-      # FLAKE_UPDATE_TOKEN（個人アクセストークン、任意）があればそれで push と PR を行う
-      HAS_PAT: ${{ secrets.FLAKE_UPDATE_TOKEN != '' }}
-      GH_TOKEN: ${{ secrets.FLAKE_UPDATE_TOKEN || github.token }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          token: ${{ secrets.FLAKE_UPDATE_TOKEN || github.token }}
+          persist-credentials: false
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+        with:
+          install_url: file://${{ github.workspace }}/scripts/install-nix.sh
+          set_as_trusted_user: false
+          enable_kvm: false
       - name: Update flake.lock
         run: nix flake update
       - name: Update Neovim plugins (nvim-pack-lock.json)
@@ -34,18 +36,65 @@ jobs:
           XDG_CONFIG_HOME="$RUNNER_TEMP/config" XDG_DATA_HOME="$RUNNER_TEMP/data" \
           XDG_STATE_HOME="$RUNNER_TEMP/state" XDG_CACHE_HOME="$RUNNER_TEMP/cache" \
             nix run .#editor -- --headless "+lua vim.pack.update(nil, { force = true })" +qa
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: updated-locks
+          path: |
+            flake.lock
+            nvim/nvim-pack-lock.json
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: update
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      BRANCH: update-lock-files
+      HAS_PAT: ${{ secrets.FLAKE_UPDATE_TOKEN != '' }}
+      GH_TOKEN: ${{ secrets.FLAKE_UPDATE_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          token: ${{ secrets.FLAKE_UPDATE_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: updated-locks
+          path: ${{ runner.temp }}/updated-locks
+      # 成果物はデータとして扱い、実行しない。取り込むファイルも二つだけに限定する。
+      - name: Import lock files
+        env:
+          LOCKS: ${{ runner.temp }}/updated-locks
+        run: |
+          set -euo pipefail
+          for file in flake.lock nvim/nvim-pack-lock.json; do
+            test -f "$LOCKS/$file" && test ! -L "$LOCKS/$file"
+            jq -e 'type == "object"' "$LOCKS/$file" >/dev/null
+            install -m 644 "$LOCKS/$file" "$file"
+          done
       - id: pr
         name: Open or update the pull request
         run: |
-          if git diff --quiet; then
+          set -euo pipefail
+          if git diff --quiet -- flake.lock nvim/nvim-pack-lock.json; then
             echo "Everything is up to date"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
-          git commit -am "Update lock files"
-          git push --force origin "$BRANCH"
+          git add -- flake.lock nvim/nvim-pack-lock.json
+          git -c core.hooksPath=/dev/null commit -m "Update lock files"
+          # トークンは外部コードを実行しない publish ジョブでだけ使用する。
+          gh auth setup-git
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            git fetch origin "$BRANCH:refs/remotes/origin/$BRANCH"
+          fi
+          git -c core.hooksPath=/dev/null push --force-with-lease origin "$BRANCH"
           if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = 0 ]; then
             gh pr create --head "$BRANCH" --title "Update lock files" \
               --body "flake.lock and nvim/nvim-pack-lock.json, updated by the Update lock files workflow."

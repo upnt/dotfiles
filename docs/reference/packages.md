@@ -22,6 +22,9 @@
 lock の更新は入力の版を解決し直す操作。手書きのパッケージ選択を変更する操作ではない。
 [更新処理の仕様](automation.md#updates) に続く。
 
+`x86_64-darwin` は宣言に残っているが、現在の nixpkgs 26.11 は Intel Mac に非対応で評価できない。
+Apple Silicon と同じ導入ができるものとして扱わない。
+
 <a id="outputs"></a>
 ## 各出力に何が含まれる？
 
@@ -87,3 +90,7 @@ GC とブート世代の保持は [整理の仕様](automation.md#cleanup) を�
 | macOS の GUI・システム | OS 側 | nix-darwin は未構成 |
 
 OS パッケージ・bootstrap インストーラ・外部のリポジトリまで、flake の lock の保証を広げない。
+
+ホストの AI ツールは OpenCode。Linux は Nix、Windows は winget の Anomaly.OpenCode で導入する。
+Linux では隔離起動用の `opencode-safe` も共通パッケージに含める。
+利用できる範囲と制限は [安全な起動](../../SETUP.md#security) を参照。

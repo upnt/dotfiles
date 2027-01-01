@@ -43,10 +43,11 @@ with pkgs;
   # 自作のコマンド（packages/<名前>/）
   (callPackage ./tm { })
 
-  # AI（unfree。packages/unfree.nix で許可している）
-  claude-code
+  # AI
+  opencode
 ]
 ++ lib.optionals stdenv.hostPlatform.isLinux [
+  (callPackage ./opencode-safe { })
   xsel
   wl-clipboard # tmux の copy-command（Wayland）
 ]

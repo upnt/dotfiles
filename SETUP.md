@@ -71,16 +71,16 @@ OS の土台を用意する。以下は Debian 系の例。
 ```bash
 sudo apt-get install -y curl git xz-utils zsh
 sudo chsh -s /usr/bin/zsh "$USER"
-sh <(curl -fsSL https://nixos.org/nix/install) --daemon
+git clone https://github.com/upnt/dotfiles ~/.local/share/chezmoi
+sh ~/.local/share/chezmoi/scripts/install-nix.sh --daemon
 ```
 
 systemd を使わない場合は Nix インストーラの `--no-daemon` 構成を使う。
 新しいシェルで `nix` が使えることを確認し、ホストの道具、設定の順に導入する。
 
 ```bash
-nix --extra-experimental-features "nix-command flakes" run nixpkgs#chezmoi -- init upnt
 nix --extra-experimental-features "nix-command flakes" profile add ~/.local/share/chezmoi
-chezmoi apply
+chezmoi init --apply --source ~/.local/share/chezmoi
 gh auth login
 ```
 
@@ -95,27 +95,37 @@ Alacritty の設定に新しいキーを使うため、対象は Debian 13 / Ubu
 
 ```bash
 sudo apt-get install -y $(grep -vE '^\s*(#|$)' ~/.local/share/chezmoi/packages/debian-gui.txt)
-curl -fsSL -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-sudo apt-get install -y /tmp/chrome.deb
+sh ~/.local/share/chezmoi/scripts/install-chrome-debian.sh
 ```
 
-Chrome のパッケージは更新用の apt リポジトリも登録する。
+Chrome のパッケージは Google 公式の apt リポジトリも登録する。
+上のスクリプトは専用の一時ディレクトリへ取得し、unattended-upgrades と日次タイマーを設定する。
+署名検証される Google 公式 origin の自動更新を許可し、Chrome Stable は Google 配布元を優先する。
+同じ origin 条件に一致する他の Google パッケージがある場合も更新対象になる。既存の他の自動更新設定は維持する。
+更新の反映には Chrome の再起動が必要。自動更新は実機で次を確認する。
+
+```bash
+apt-cache policy google-chrome-stable
+sudo unattended-upgrade --dry-run --debug
+systemctl list-timers apt-daily.timer apt-daily-upgrade.timer
+```
 
 <a id="macos"></a>
 ### macOS
 
-ログインシェルは標準の zsh を使う。
+ログインシェルは標準の zsh を使う。Git が必要なため、Command Line Tools は先に導入する。
+以下は Apple Silicon 向け。Intel Mac は現在の nixpkgs 26.11 が非対応のため、この構成をそのまま導入できない。
 
 ```bash
-sh <(curl -fsSL https://nixos.org/nix/install)
+git clone https://github.com/upnt/dotfiles ~/.local/share/chezmoi
+sh ~/.local/share/chezmoi/scripts/install-nix.sh --daemon
 ```
 
 新しいシェルを開き、ホストの道具と設定を導入する。
 
 ```bash
-nix --extra-experimental-features "nix-command flakes" run nixpkgs#chezmoi -- init upnt
 nix --extra-experimental-features "nix-command flakes" profile add ~/.local/share/chezmoi
-chezmoi apply
+chezmoi init --apply --source ~/.local/share/chezmoi
 gh auth login
 ```
 
@@ -128,6 +138,10 @@ find -L ~/.nix-profile/share/fonts -type f \( -name '*.ttf' -o -name '*.otf' \) 
 ```
 
 GUI と Docker は OS 側で別途導入する。nix-darwin によるシステム管理は未構成。
+
+Nix の導入は Linux / macOS とも [固定版とチェックサムを持つスクリプト](scripts/install-nix.sh) を使う。
+スクリプトの取得元とハッシュを同時にレビューし、Nix の版を更新するときに変更する。
+ハッシュは取得内容の一致を検査するもので、配布元自体の信頼を不要にするものではない。
 
 <a id="windows"></a>
 ### Windows
@@ -261,6 +275,7 @@ CI 起動の分岐とトークンの扱いは [権限の仕様](docs/reference/a
 
 - `nix fmt`：Nix ファイルを整形する。
 - `nix flake check`：Nix の評価、書式、対象シェル設定の shellcheck、x86_64-linux では NixOS ホストのビルドを確認する。
+- `sh scripts/test-installers.sh`：導入スクリプトの異常系と設定生成をモックで検査する。実際の導入・sudo は実行しない。
 - [CI](.github/workflows/ci.yml)：Linux 向け共通パッケージのビルド、複数 Linux / macOS の導入と基本起動、Windows の winget 定義と設定配置を確認する。
 
 CI の成功は、GUI・認証・Docker・LSP の日常操作まで確認済みという意味ではない。
@@ -270,6 +285,39 @@ CI の成功は、GUI・認証・Docker・LSP の日常操作まで確認済み�
 - プロジェクトのビルド・テストが、個人の編集環境に依存しない。
 - 通常起動が追跡された設定・ロックの不要な変更を生まない。
 - 準備済みの環境での再接続と、通信が必要な初回準備を区別できる。
+
+<a id="security"></a>
+## 未信頼のコードと認証情報を分ける
+
+Linux で AI に未信頼のリポジトリを扱わせる場合は、通常の `opencode` ではなく隔離起動を使う。
+
+```bash
+opencode-safe /path/to/project
+```
+
+[opencode-safe](packages/opencode-safe/default.nix) は bubblewrap の名前空間で専用の OpenCode を起動する。
+ホストのホーム、環境変数のAPIキー、SSH agent、Docker ソケット、既存の OpenCode サービスは渡さない。
+プロジェクトごとに専用ホームを `~/.local/share/opencode-sandbox/` 以下へ保存する
+（`XDG_DATA_HOME` があればその配下）。初回のプロバイダ認証は隔離環境の中で別途行う。
+ツール操作は原則承認制とし、プラグイン、MCP、リモート接続は無効にする。
+
+プロジェクトと専用ホームは書き込み可能で、ネットワークはモデルへの接続のため許可する。
+ホストとネットワークを共有するため、ホストの TCP サービスにも到達し得る。
+そのため、プロジェクト内の秘密情報の流出や作業ファイルの破損まで防ぐものではない。
+事前に `.env` 等の秘密情報を取り除き、未コミット変更は別途保存する。
+`/nix/store` は読み取り専用で公開するため、ストアに秘密情報を保存しない。
+通常の `opencode` や `nvim` は隔離されない。エディタのプラグインもユーザー権限で動く。
+bubblewrap が使用できない環境では起動を失敗させ、隔離なしの実行へは切り替えない。
+macOS / Windows の OS レベル隔離は未構成なので、未信頼コードは認証情報を持たない別ユーザーやVMで扱う。
+
+### 紛失・盗難への対策
+
+ディスク暗号化はインストール時に選ぶ。現行 workstation の定義には LUKS 設定がない。
+既存ディスクを自動で暗号化したり、実際と異なる LUKS 設定を追加したりはしない。
+実機のブロックデバイス構成を確認し、未暗号化なら、検証済みのバックアップと復元手順を準備してから
+暗号化した領域への移行または再インストールを別作業で行う。
+macOS は FileVault、Windows は BitLocker / デバイス暗号化の有効性と回復キーの保管を確認する。
+暗号化はログイン中の悪意あるプログラムに対する隔離にはならない。
 
 <a id="cleanup"></a>
 ## ストレージの整理

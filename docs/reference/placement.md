@@ -15,6 +15,7 @@ chezmoi がどのソースを読み、どこへ配置するかを確認するペ
 | `home/dot_local/` | `~/.local/`。内部の `dot_*` も変換 |
 | `home/dot_tmux.conf.tmpl` | `~/.tmux.conf` |
 | `home/dot_config/alacritty/` / `lsd/` / `fontconfig/` | `~/.config/` の対応ディレクトリ |
+| `home/dot_config/mozc/ibus_config.textproto` | Linux の `~/.config/mozc/ibus_config.textproto` |
 | `home/dot_config/symlink_nvim.tmpl` | `~/.config/nvim` というリンク |
 | `home/dot_icons/` | `~/.icons/` |
 | `home/Documents/PowerShell/` | ホーム配下の対応する Documents |
@@ -65,7 +66,7 @@ Nix 資源の場所は [nix-share](../../home/.chezmoitemplates/nix-share)、Pow
 | Windows、未対応の Documents | 明示的なエラー |
 | Unix | Windows 用 Documents/PowerShell と OneDrive 側 |
 | NixOS | ユーザーの `.config/fontconfig/` |
-| Darwin | `.config/fontconfig/` と `.icons/` |
+| Darwin | `.config/fontconfig/`、`.config/mozc/` と `.icons/` |
 
 除外は配置の制御。パッケージ導入や、すでにある OS の設定の全削除を意味しない。
 

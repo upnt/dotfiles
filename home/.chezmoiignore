@@ -33,7 +33,8 @@ OneDrive/
 {{- end }}
 
 {{- if eq .chezmoi.os "darwin" }}
-# for macOS（fontconfig とアイコンテーマは使わない）
+# for macOS（fontconfig、IBus/Mozc とアイコンテーマは使わない）
 .config/fontconfig/
+.config/mozc/
 .icons/
 {{- end }}

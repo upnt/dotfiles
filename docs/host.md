@@ -188,6 +188,38 @@ Unix の GitHub 認証は gh の credential helper に渡すので、認証だ�
 Windows には同じ helper を設定しない。鍵やトークンはテンプレートへ書き込まない。
 設定する項目と OS 別の動作は [Git の仕様](reference/host.md#git) にある。
 
+<a id="input"></a>
+## Mozc の起動時の入力モード
+
+Linux の [ibus_config.textproto](../home/dot_config/mozc/ibus_config.textproto) で
+`active_on_launch: true` を指定し、Mozc をひらがな入力で起動する。
+配列は `layout: "default"` で OS の設定を引き継ぐ。
+GNOME の入力ソースの選択と、選択された Mozc の英数・ひらがなモードは別の状態。
+この設定は GNOME で最後に選んだ入力ソースを強制的に変更するものではない。
+
+設定を適用後、ログアウト・ログインして確認する。
+Mozc の設定 GUI が管理する `config1.db` やユーザー辞書は管理・上書きしない。
+古い `~/.mozc/` が存在する環境では Mozc がそちらを優先するため、実際の設定先を確認する。
+Windows と macOS には、この IBus 用設定を配置しない。
+
+<a id="login"></a>
+## NixOS のログイン画面
+
+[desktop.nix](../nixos/modules/desktop.nix) で GNOME の GDM を有効にしている。
+ログイン画面と、ログイン後のロック画面・デスクトップの設定は別。
+
+| 調整できるもの | 主な設定先 |
+|---|---|
+| 案内・警告メッセージ | `services.displayManager.gdm.banner` |
+| ユーザー一覧の非表示 | `programs.dconf.profiles.gdm` の login-screen 設定 |
+| ログイン待機中の自動スリープ | `services.displayManager.gdm.autoSuspend` |
+| 自動ログイン | `services.displayManager.autoLogin`。認証を省くので通常は無効のまま使う |
+| 入力ソース・アクセシビリティ | GDM 専用の dconf プロファイル |
+
+ユーザー用の dconf 設定を変えても、GDM の設定を変更したことにはならない。
+背景画像などの外観変更は GNOME の版に依存し、デスクトップと同じ方法では設定できない項目がある。
+現在は GDM の有効化以外を明示的にはカスタマイズしていない。
+
 <a id="clipboard"></a>
 ## コピーがうまくいかないときは？
 

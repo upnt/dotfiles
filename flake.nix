@@ -36,6 +36,11 @@
       # 書式と shellcheck の検査（`nix flake check`）。シェルの設定ファイルは chezmoi が置くもののうち
       # テンプレートでないもの。テンプレート（*.tmpl）と zsh の設定は shellcheck にかけられない。
       lintChecks = pkgs: {
+        workflows = pkgs.runCommand "check-workflows" { nativeBuildInputs = [ pkgs.actionlint ]; } ''
+          cd ${./.}
+          actionlint -shellcheck=
+          touch $out
+        '';
         format = pkgs.runCommand "check-format" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
           cd ${./.}
           # hardware-configuration.nix は nixos-generate-config が作ったまま置く（整形しない）
@@ -48,6 +53,10 @@
           shellcheck -e SC1091 dot_profile dot_bashrc dot_bash_profile \
             dot_local/env.sh dot_local/aliases.sh \
             dot_local/bash/dot_profile dot_local/bash/dot_bashrc
+          shellcheck ${./scripts/install-nix.sh} ${./scripts/install-chrome-debian.sh}
+          shellcheck ${./scripts/test-installers.sh}
+          cd ${./.}
+          sh scripts/test-installers.sh
           touch $out
         '';
       };

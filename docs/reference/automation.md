@@ -12,13 +12,15 @@
 
 | 段階 | 処理・条件 |
 |---|---|
-| 起動 | workflow_dispatch による手動実行 |
+| 起動 | 既定ブランチの workflow_dispatch による手動実行。同時実行は直列化 |
 | Nix | `nix flake update` |
 | エディタ | リポジトリの nvim/ を一時 config へリンクし、editor 出力を headless 起動 |
 | 状態の分離 | config、data、state、cache を RUNNER_TEMP 配下へ分ける |
 | プラグイン | `vim.pack.update(nil, { force = true })` |
+| ジョブ分離 | update は読み取り権限のみ。二つの lock を成果物にし、別ランナーの publish へ渡す |
+| 成果物 | JSON オブジェクトであることを確認し、指定した二つのファイルだけ取り込む。コードとして実行しない |
 | 差分なし | PR 処理を終了 |
-| 差分あり | 更新ブランチへコミット・force push |
+| 差分あり | 二つの lock だけコミット・force-with-lease で push |
 | PR | 開いているものがなければ作成。あればブランチを更新 |
 | CI | トークンの条件によって直接 dispatch または通常 PR による起動 |
 
@@ -31,9 +33,10 @@
 
 | 条件 | 動作 |
 |---|---|
-| FLAKE_UPDATE_TOKEN なし | github.token を checkout・push・PR へ利用。CI を更新ブランチに workflow_dispatch |
-| FLAKE_UPDATE_TOKEN あり | PAT を利用。通常の PR イベントによる CI に任せる |
-| ワークフロー権限 | contents、pull-requests、actions の write |
+| update | contents の read のみ。PAT と GH_TOKEN は渡さず、checkout の認証情報も保存しない |
+| publish、FLAKE_UPDATE_TOKEN なし | github.token で push・PR を行い、CI を更新ブランチに workflow_dispatch |
+| publish、FLAKE_UPDATE_TOKEN あり | PAT を利用。通常の PR イベントによる CI に任せる |
+| publish の権限 | contents、pull-requests、actions の write。外部の設定・プラグインは実行しない |
 | リポジトリ設定 | Actions による PR 作成を許可 |
 
 運用上の設定は [権限の手順](../../SETUP.md#workflow-permissions)。
@@ -47,7 +50,9 @@ Actions 自体の参照コミットは [dependabot.yml](../../.github/dependabot
 | 検査 | 対象・条件 |
 |---|---|
 | format | `.nix` 全体。ただし hardware-configuration.nix を除外 |
-| shellcheck | home/ の profile、bashrc、bash_profile、共通 env・aliases、bash の実体 |
+| shellcheck | home/ の profile、bashrc、bash_profile、共通 env・aliases、bash の実体と導入スクリプト |
+| 導入の安全確認 | ダウンロード・sudo をモックし、ハッシュ不一致時の拒否と更新設定の生成を検査 |
+| workflows | actionlint で GitHub Actions の構文・式・ジョブ構成を検査 |
 | source の扱い | 実行時パスを追わないため SC1091 を除外 |
 | ホスト構築 | x86_64-linux の checks に全 nixosConfigurations の toplevel を追加 |
 | formatter | nixfmt-tree。生成されたハードウェア設定を除外 |
@@ -61,6 +66,8 @@ Actions 自体の参照コミットは [dependabot.yml](../../.github/dependabot
 
 起動は main への push、main 向け PR、定期実行、手動実行。
 通常の権限は contents の read。
+checkout の認証情報は保存しない。Nix の導入は版とハッシュを固定した
+[install-nix.sh](../../scripts/install-nix.sh) を経由する。
 
 | ジョブ | 対象・処理 |
 |---|---|
