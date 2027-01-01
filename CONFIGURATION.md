@@ -49,7 +49,7 @@ Neovim に個人の表示・キー・検索を設定します。
 ## プロジェクトの開発環境
 
 プロジェクトが宣言した言語・依存・ビルド条件を使い、そこへ個人の編集環境を接続します。
-現在は Docker、Nix、rulebook.nvim / CLI を組み合わせる構成を準備しています。
+開発環境への接続機能は現在開発中です。Docker と Nix を使う構成を検討しています。
 
 [接続の流れ](docs/project.md#connection) · [ツールの分担](docs/project.md#tools) · [設定する場所](docs/project.md#settings)
 

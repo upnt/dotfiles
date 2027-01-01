@@ -17,7 +17,6 @@
 | 5 | FileType 登録 | tree-sitter の start が成功したバッファに indentexpr を設定 |
 | 6 | 検索 | fzf-lua を初期化しキーを登録 |
 | 7 | LSP | 各候補の cmd の先頭が実行可能なら `vim.lsp.enable` |
-| 8 | 接続設定 | flake の場所、追加パッケージ、言語対応をグローバル設定へ渡す |
 
 プラグイン追加は起動時にまとめて行う。独自の遅延ロード機構は設けていない。
 設定を読んだ後に道具が PATH へ現れても、この有効化ループ自体を自動でやり直す処理はない。
@@ -32,7 +31,6 @@
 | ステータス | lualine.nvim |
 | 構文解析 | nvim-treesitter。追従対象は main |
 | 検索 | fzf-lua |
-| 開発環境への接続 | rulebook |
 
 宣言は init、取得リビジョンは [nvim-pack-lock.json](../../nvim/nvim-pack-lock.json)。
 宣言と lock は整合させて管理する。lock を更新する操作と、設定を編集する操作は別。
@@ -75,12 +73,12 @@ Neovim 本体やプラグインの標準キーすべての再定義ではない�
 | 段階 | 入力 | 出力・条件 |
 |---|---|---|
 | パッケージの提供 | [lsp.nix](../../packages/lsp.nix) | 言語別の `lsp-*` 出力 |
-| 環境への選択 | init の filetype 対応表 | 接続ツールへ各出力のリストを渡す |
+| 環境への選択 | 開発中 | プロジェクトに応じた出力の自動選択・導入は未実装 |
 | 起動候補 | init のサーバー名一覧 | `vim.lsp.config[name]` を読む |
 | 有効化 | 設定の `cmd[1]` | `vim.fn.executable` が 1 なら enable |
 | バッファへの接続 | 各 Lua の filetypes・root_markers | 組み込み LSP の接続判定 |
 
-サーバー設定は以下のフィールドを使う。
+サーバー設定は以下のフィールドを使う。環境への導入は別途行う必要がある。
 
 | フィールド | 意味 |
 |---|---|
@@ -126,8 +124,7 @@ Neovim やサーバー自身の標準機能まで無効にするという意味�
 - HTML / JSON：provideFormatter を有効にする。
 - YAML：Red Hat telemetry を無効にする。
 
-環境へ追加する出力の対応は init の別の表であり、filetypes の表をそのまま自動変換する処理ではない。
-たとえば gopls の filetypes と、出力追加用の go / gomod の一覧は同一ではない。
+環境へ出力を自動で追加する filetype 対応表は現在ない。
 
 <details>
 <summary>言語別出力に何を入れ、何をプロジェクトへ任せる？</summary>

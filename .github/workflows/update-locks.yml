@@ -2,7 +2,7 @@ name: Update lock files
 
 # 外からの変化（DESIGN.md）を取り込む。Actions タブの "Run workflow" から好きなときに実行し、
 # flake.lock と nvim/nvim-pack-lock.json をまとめて更新する PR を 1 つ作る。
-# CI（ci.yml）が通ったらマージする。各マシンへの適用は手動（README の Updates を参照）。
+# CI（ci.yml）が通ったらマージする。各マシンへの適用は手動（SETUP.md を参照）。
 on:
   workflow_dispatch:
 

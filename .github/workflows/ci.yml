@@ -34,7 +34,7 @@ jobs:
       - name: Build common packages
         run: nix build .#default --print-build-logs
 
-  # NixOS 以外の Linux で、README の手順（ユーザーの層）を最初から実行する
+  # NixOS 以外の Linux で、SETUP.md の手順（ユーザーの層）を最初から実行する
   linux:
     runs-on: ubuntu-latest
     strategy:
@@ -77,6 +77,8 @@ jobs:
             test -f ~/.gitconfig && test -f ~/.config/nvim/init.lua
             # Neovim の設定がエラーなく読み込めること（vim.pack が nvim-pack-lock.json の版を入れる）
             nvim --headless "+lua if #vim.v.errmsg > 0 then vim.cmd.cquit() end" +qa
+            # 文書のリンク先・アンカー・折りたたみ構造を確認する
+            nvim --clean -l ~/dotfiles/scripts/check-docs.lua
             # プラグインと、Nix のパッケージが同梱している補完を読めること
             (( $+functions[prompt_pure_setup] ))
             (( ${+_comps[gh]} ))

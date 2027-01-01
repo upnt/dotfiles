@@ -26,7 +26,7 @@
     };
     nix.optimise.automatic = true;
 
-    # 自動更新はしない。flake.lock の更新は手動で実行するワークフローが PR を作り（.github/workflows/update-flake-lock.yml）、
+    # 自動更新はしない。flake.lock の更新は手動で実行するワークフローが PR を作り（.github/workflows/update-locks.yml）、
     # マージ後に各マシンで `sudo nixos-rebuild switch --flake .` を実行して適用する。
 
     # Network

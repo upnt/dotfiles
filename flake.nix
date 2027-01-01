@@ -73,18 +73,24 @@
     in
     {
       # NixOS 以外（他の Linux / macOS）で `nix profile add` して使う共通パッケージ
-      packages = forAllSystems (pkgs: {
-        default = pkgs.buildEnv {
-          name = "dotfiles-common";
-          paths =
-            import ./packages/common.nix pkgs
-            ++ import ./packages/fonts.nix pkgs
-            ++ [ (import ./packages/shell-plugins.nix pkgs) ];
-        };
+      packages = forAllSystems (
+        pkgs:
+        {
+          default = pkgs.buildEnv {
+            name = "dotfiles-common";
+            paths =
+              import ./packages/common.nix pkgs
+              ++ import ./packages/fonts.nix pkgs
+              ++ [ (import ./packages/shell-plugins.nix pkgs) ];
+          };
 
-        # エディタの層（DESIGN.md）。共通パッケージにも含まれる
-        editor = pkgs.callPackage ./packages/editor { };
-      });
+          # エディタの層（DESIGN.md）。共通パッケージにも含まれる
+          editor = pkgs.callPackage ./packages/editor { };
+
+        }
+        # 言語サーバー（lsp-<言語>）。コンテナの中でだけ使う
+        // import ./packages/lsp.nix pkgs
+      );
 
       # NixOS: `sudo nixos-rebuild switch --flake .`（ホスト名で自動的に選ばれる）
       nixosConfigurations = lib.mapAttrs mkHost hosts;

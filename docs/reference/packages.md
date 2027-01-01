@@ -14,7 +14,6 @@
 |---|---|
 | Linux 用入力 | `nixpkgs`。flake に追従先、lock に解決済みリビジョンを記録 |
 | Darwin 用入力 | `nixpkgs-darwin`。Darwin のパッケージ集合に使用 |
-| 接続 CLI のソース | `rulebook`。`flake = false` のソース入力として受け取る |
 | 対象システム | `x86_64-linux`、`aarch64-linux`、`x86_64-darwin`、`aarch64-darwin` |
 | パッケージ集合 | システムごとに適切な nixpkgs 入力を import |
 | unfree | [許可リスト](../../packages/unfree.nix) に `lib.getName` が一致するものだけ許す |
@@ -31,7 +30,6 @@ lock の更新は入力の版を解決し直す操作。手書きのパッケー
 | `packages.<system>.default` | `buildEnv` に common、fonts、shell-plugins を渡す | NixOS 以外のホストのユーザープロファイル |
 | `packages.<system>.editor` | `callPackage ./packages/editor { }` | ホストの基本編集と、Linux 用編集層の提供 |
 | `packages.<system>.lsp-*` | `packages/lsp.nix` の各 `buildEnv` | 必要な開発環境。default に含めない |
-| `packages.<system>.rulebook` | `callPackage` に flake 入力のソースを渡す | 接続先で使う CLI。default に含めない |
 | `nixosConfigurations.<host>` | `lib.nixosSystem` | ホスト別のシステム |
 | `formatter.<system>` | `nixfmt-tree` | Nix ファイルの整形 |
 | `checks.<system>` | 書式と shellcheck。特定システムでホスト構築を追加 | 検査。詳しくは [検査仕様](automation.md#checks) |

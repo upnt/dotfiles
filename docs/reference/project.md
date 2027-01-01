@@ -2,8 +2,8 @@
 
 [プロジェクトでの編集へ戻る](../project.md#connection)
 
-ここでは dotfiles が何を渡すかと、利用時に確認すべき境界を扱う。
-接続ツール自体のプロジェクト検出・起動手順の詳細は [外部仕様](https://github.com/upnt/rulebook) に委ねる。
+ここでは開発中の接続機能で想定する役割と、利用時に確認すべき境界を扱う。
+接続ツールやその設定・起動方法はまだ確定していない。
 
 <a id="interface"></a>
 ## どちらが何を用意する？
@@ -15,52 +15,21 @@
 | 接続手段 | 両方の宣言を利用して環境を準備・接続 | 利用可能な開発・編集環境と UI 接続 |
 | ホストの基盤 | Docker を実行できること、入力・表示 | 接続に必要な実行基盤 |
 
-現在の手段は Docker、Nix、rulebook.nvim / CLI、Neovim。
+Docker、Nix、Neovim を使う構成を検討しているが、接続機能は現在開発中。
 役割の分担自体は [設計方針](../../DESIGN.md#separation) による。
 プロジェクトのビルドは個人の dotfiles がなくても成立することを目指す。
 
 <a id="settings"></a>
 ## dotfiles が渡す設定
 
-実装：[nvim/init.lua](../../nvim/init.lua)。
-
-| 設定箇所 | 値の作り方・作用 |
-|---|---|
-| プラグイン宣言 | 接続用のリポジトリを vim.pack に追加 |
-| `vim.g.rulebook.flake` | stdpath(config) の実パスを求め、その親をリポジトリのルートとして渡す。実パスを得られなければ元の設定パスを使う |
-| `vim.g.rulebook.packages` | `rulebook` 出力を追加対象として渡す |
-| `vim.g.rulebook.languages` | filetype ごとの出力名を 1 要素のリストへ変換して渡す |
-
-この実パスの計算は、Unix の nvim 設定がクローンへのリンクである配置を前提とする。
-Windows の未配置状態まで同じ前提で動作する保証はない。
-
-| filetype のグループ | 指定する出力 |
-|---|---|
-| python | lsp-python |
-| lua | lsp-lua |
-| nix | lsp-nix |
-| JavaScript / TypeScript と React 用の各 filetype | lsp-typescript |
-| go、gomod | lsp-go |
-| c、cpp、objc、objcpp、cuda | lsp-c |
-| sh、bash | lsp-bash |
-| html、css、scss、less、json、jsonc | lsp-web |
-| yaml / toml / markdown / dockerfile | 対応する lsp-yaml / lsp-toml / lsp-markdown / lsp-docker |
-
-Rust は出力の選択表に入れず、プロジェクト側のサーバーを利用する。
-サーバーの有効化とバッファ接続は [エディタ仕様](editor.md#lsp) の別段階。
+接続先へ flake の場所や出力を渡す設定は、まだ実装されていない。
+言語別のパッケージ出力と Neovim のサーバー設定は存在するが、プロジェクトに応じて出力を選び、接続先へ導入する仕組みはない。
+サーバーの有効化とバッファ接続は [エディタ仕様](editor.md#lsp) を参照。
 
 <a id="versions"></a>
-## CLI とプラグインの取得経路
+## 接続機能の取得経路
 
-| 対象 | 宣言・構築 | 版の決定元 |
-|---|---|---|
-| CLI | flake 入力のソースを [rulebook.nix](../../packages/rulebook.nix) で Go パッケージにする定義 | flake.lock と Go 依存の vendorHash |
-| Neovim プラグイン | init の vim.pack 宣言 | nvim-pack-lock.json |
-
-CLI の定義は `cmd/rulebook` を対象とし、CGO を無効化する。
-パッケージのテストは無効で、外部側の CI へ委ねる宣言。
-定義があることは、この準備中のパッケージが現在ビルド成功していることを意味しない。
-両取得経路の整合を確認し、一方の導入だけで他方も揃うとは考えない。
+接続機能は現在開発中であり、CLI やプラグインの取得経路と版の管理方法はまだ定まっていない。
 
 <a id="build"></a>
 ## 構築・共有する対象
@@ -68,14 +37,14 @@ CLI の定義は `cmd/rulebook` を対象とし、CGO を無効化する。
 | 対象 | 構成 |
 |---|---|
 | コンテナ用成果物 | Linux 向け。ホストの Darwin / Windows 用成果物とは分ける |
-| 構築経路 | 各 OS とも Nix のコンテナ内で構築・取得する構成 |
-| ストア | 共有 Docker ボリューム上の Nix ストア |
-| プロジェクトへの提供 | ストアを読み取り専用で提供する構成 |
-| 選択 | 編集層と必要な言語支援をプロジェクトごとに選ぶ |
+| 構築経路 | 各 OS とも Nix のコンテナ内で構築・取得する想定 |
+| ストア | 共有 Docker ボリューム上の Nix ストアを検討 |
+| プロジェクトへの提供 | ストアを読み取り専用で提供する想定 |
+| 選択 | 編集層と必要な言語支援をプロジェクトごとに選ぶ想定 |
 | CI 成果物 | 配布を必須の前提にしない |
 | コスト | Linux ホスト自身のストアとコンテナ用ストアの重複がある |
 
-接続側の実際のボリューム名・マウント・起動の仕様は外部側で確認する。
+ボリューム名・マウント・起動方法は確定していない。
 dotfiles の flake 出力だけで、それらの実行状態は定義されない。
 
 <a id="limits"></a>

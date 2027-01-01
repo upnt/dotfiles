@@ -61,7 +61,6 @@ NixOS は、パッケージに加え OS の設定も Nix から構築する。
 | `packages.<system>.default` | 共通 CLI・フォント・シェルプラグイン。NixOS 以外のホストに導入 |
 | `packages.<system>.editor` | Neovim と補助ツール。ホストの基本編集と、コンテナ向け編集層 |
 | `packages.<system>.lsp-*` | 言語別サーバーと補助ツール。default には含めない |
-| `packages.<system>.rulebook` | 開発環境の接続で使う CLI。default には含めない |
 | `nixosConfigurations.<host>` | ホスト別のシステム設定 |
 | `formatter.<system>` / `checks.<system>` | 整形と検査 |
 
