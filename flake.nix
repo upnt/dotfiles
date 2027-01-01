@@ -38,7 +38,7 @@
       lintChecks = pkgs: {
         workflows = pkgs.runCommand "check-workflows" { nativeBuildInputs = [ pkgs.actionlint ]; } ''
           cd ${./.}
-          actionlint -shellcheck=
+          actionlint -shellcheck= .github/workflows/*.yml
           touch $out
         '';
         format = pkgs.runCommand "check-format" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
