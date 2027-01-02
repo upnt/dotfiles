@@ -93,7 +93,7 @@
               ++ [ (import ./packages/shell-plugins.nix pkgs) ];
           };
 
-          # エディタの層（DESIGN.md）。共通パッケージにも含まれる
+          # エディタの層（docs/design.md）。共通パッケージにも含まれる
           editor = pkgs.callPackage ./packages/editor { };
 
         }

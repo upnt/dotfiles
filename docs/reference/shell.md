@@ -1,9 +1,9 @@
-# シェル初期化の仕様
+# シェルのリファレンス
 
-[シェル起動の説明へ戻る](../host.md#shell)
+[使い方](../usage.md#shell) · [ローカル設定](../configuration.md#local)
 
-同じ変数でも、どの起動経路で設定されるかによって見える範囲が変わる。
-値を調べるなら [共通環境](#environment)、実行順は [bash](#bash)・[zsh](#zsh)、Windows は [PowerShell](#powershell) へ。
+環境変数と、bash・zsh・PowerShell の設定を読み込む順序です。
+PATH や補完が見つからない場合は、使っているシェルの起動条件を確認してください。
 
 <a id="environment"></a>
 ## 共通の環境変数
@@ -87,7 +87,7 @@ NixOS では OS 側の補完・プロンプトを [base.nix](../../nixos/modules
 ## PowerShell のプロファイル
 
 実装：[profile.ps1](../../home/.chezmoitemplates/pwsh/profile.ps1)、[powershell.config.json](../../home/.chezmoitemplates/pwsh/powershell.config.json)。
-配置条件は [配置仕様](placement.md#windows)。
+配置条件は [Windows の配置](packages.md#windows) を参照してください。
 
 | 項目 | 内容 |
 |---|---|

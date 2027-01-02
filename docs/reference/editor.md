@@ -1,9 +1,9 @@
-# エディタの仕様
+# Neovim リファレンス
 
-[編集の説明へ戻る](../editor.md)
+[使い方](../usage.md#editor) · [設定の変更](../configuration.md#nvim)
 
-設定が読まれる順序は [起動処理](#startup)、操作を調べるなら [キー](#keys)、言語ごとの設定は [サーバー一覧](#languages) へ。
-実装は [init.lua](../../nvim/init.lua)、[lsp/](../../nvim/lsp/)、[編集ラッパー](../../packages/editor/default.nix)。
+このリポジトリで追加する設定と起動条件をまとめています。
+実装は [init.lua](../../nvim/init.lua)、[lsp/](../../nvim/lsp/)、[編集ラッパー](../../packages/editor/default.nix) にあります。
 
 <a id="startup"></a>
 ## 起動処理
@@ -171,4 +171,4 @@ C/C++ のコンパイラ・ヘッダー条件はコンパイル情報に従う�
 | 生成物 | 対応するパーサやキャッシュ。必要なら再構築 |
 | 可変データ | プラグインのデータ等。設定の revert だけでは復旧しない |
 
-具体的な復旧の入口は [SETUP](../../SETUP.md#recovery)。
+復旧手順は [更新と復旧](../updating.md#recovery) を参照してください。

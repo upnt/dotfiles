@@ -1,9 +1,8 @@
-# 更新・検査・整理の仕様
+# CI・更新ワークフローのリファレンス
 
-[更新の説明へ戻る](../environment.md#versions) · [実行する手順](../../SETUP.md#update)
+[更新手順](../updating.md) · [開発・保守](../contributing.md)
 
-版を選び直す処理、マシンへ適用する処理、古い状態を消す処理は別。
-更新処理は [lock の更新](#updates)、検証範囲は [検査](#checks)、削除の影響は [整理](#cleanup) へ。
+GitHub Actions の実行条件・権限と、Nix の検査内容をまとめています。
 
 <a id="updates"></a>
 ## lock 更新ワークフロー
@@ -39,7 +38,7 @@
 | publish の権限 | contents、pull-requests、actions の write。外部の設定・プラグインは実行しない |
 | リポジトリ設定 | Actions による PR 作成を許可 |
 
-運用上の設定は [権限の手順](../../SETUP.md#workflow-permissions)。
+リポジトリ側で必要な設定は [更新ワークフローの設定](../updating.md#workflow-permissions) を参照してください。
 Actions 自体の参照コミットは [dependabot.yml](../../.github/dependabot.yml) が月次の PR で更新する。
 
 <a id="checks"></a>
@@ -96,4 +95,4 @@ checkout の認証情報は保存しない。Nix の導入は版とハッシュ�
 
 実装は [base.nix](../../nixos/modules/base.nix)、[ホスト設定](../../nixos/hosts/workstation/default.nix)。
 削除すると旧環境へ即座に戻せる範囲が減る。
-[整理手順](../../SETUP.md#cleanup) では削除対象の用途を確認してから実行する。
+[整理手順](../updating.md#cleanup) を実行する前に、残しておきたい世代とデータを確認してください。

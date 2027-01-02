@@ -47,7 +47,6 @@ with pkgs;
   opencode
 ]
 ++ lib.optionals stdenv.hostPlatform.isLinux [
-  (callPackage ./opencode-safe { })
   xsel
   wl-clipboard # tmux の copy-command（Wayland）
 ]

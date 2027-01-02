@@ -22,5 +22,5 @@ if (Get-Command chezmoi -ErrorAction SilentlyContinue) {
     chezmoi completion powershell | Out-String | Invoke-Expression
 }
 
-# プロンプト（PowerShell Gallery のモジュール。`Install-Module pure-pwsh` で入れる。SETUP.md を参照）
+# プロンプト（PowerShell Gallery のモジュール。`Install-Module pure-pwsh` で入れる。docs/install.md を参照）
 Import-Module pure-pwsh -ErrorAction SilentlyContinue

@@ -1,9 +1,8 @@
-# 表示・セッション・Git の仕様
+# 端末・tmux・Git のリファレンス
 
-[普段の操作へ戻る](../host.md)
+[使い方](../usage.md) · [設定ファイル](../configuration.md#files)
 
-表示設定は [端末](#terminal)、作業の切り替えは [tmux と tm](#sessions)、認証や置き場所は [Git](#git) に分かれている。
-コピーの問題を調べる場合は [クリップボード](#clipboard) へ。
+Alacritty、一覧表示、リポジトリ選択、Git に追加している設定をまとめています。
 
 <a id="terminal"></a>
 ## 端末とフォント
@@ -71,7 +70,7 @@ Windows の `tm` は [別実装](shell.md#powershell)。
 tmux の `set-clipboard` は off。
 Linux の対象は PRIMARY。通常のクリップボードと同一とは限らない。
 tmux-yank も読み込むため、実際のコピー操作ではプラグインの割り当てを含む最終設定を確認する。
-コンテナへの受け渡しは [接続仕様](project.md#state) の確認対象。
+開発コンテナへの接続は [開発中](../design.md#containers) です。
 
 <a id="git"></a>
 ## Git と ghq

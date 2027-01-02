@@ -1,4 +1,4 @@
-# 言語サーバー（DESIGN.md）。言語ごとの出力 lsp-<言語> として提供し、ホストには入れない。
+# 言語サーバー（docs/design.md）。言語ごとの出力 lsp-<言語> として提供し、ホストには入れない。
 # プロジェクトのツールチェーンと版を合わせるものはプロジェクトのイメージから使うので、ここには無い:
 # rust-analyzer（rustc と合わせる）、TypeScript の tsserver（node_modules の typescript）、
 # eslint（node_modules）、gopls が呼ぶ go。

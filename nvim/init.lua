@@ -1,6 +1,6 @@
--- Neovim の設定（DESIGN.md）。プラグインは見た目、構文の色付け、あいまい検索だけにし、
+-- Neovim の設定（docs/design.md）。プラグインは見た目、構文の色付け、あいまい検索だけにし、
 -- Neovim 本体のプラグインマネージャ（vim.pack）で起動時にすべて読み込む。
--- 版は nvim-pack-lock.json で固定する（更新は SETUP.md）。
+-- 版は nvim-pack-lock.json で固定する（更新は docs/updating.md）。
 
 vim.g.mapleader = " "
 vim.g.maplocalleader = ","

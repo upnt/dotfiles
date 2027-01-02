@@ -1,12 +1,11 @@
-# パッケージとシステムの仕様
+# パッケージ・配置のリファレンス
 
-[道具の導入の説明へ戻る](../environment.md#packages)
+[インストール](../install.md) · [カスタマイズ](../configuration.md)
 
-ホストへ導入する集合と、必要なときだけ使う編集・言語支援の出力は分かれている。
-まず [入力と対象システム](#inputs)、特定の構築対象を調べるなら [出力一覧](#outputs) を参照。
+Nix の出力、OS 別のパッケージ管理、chezmoi の配置規則をまとめています。
 
 <a id="inputs"></a>
-## 何を入力として構築する？
+## Flake の入力
 
 実装：[flake.nix](../../flake.nix)、[flake.lock](../../flake.lock)。
 
@@ -26,7 +25,7 @@ lock の更新は入力の版を解決し直す操作。手書きのパッケー
 Apple Silicon と同じ導入ができるものとして扱わない。
 
 <a id="outputs"></a>
-## 各出力に何が含まれる？
+## Flake の出力
 
 | 出力 | 構築元・構築方法 | 導入先・用途 |
 |---|---|---|
@@ -35,13 +34,13 @@ Apple Silicon と同じ導入ができるものとして扱わない。
 | `packages.<system>.lsp-*` | `packages/lsp.nix` の各 `buildEnv` | 必要な開発環境。default に含めない |
 | `nixosConfigurations.<host>` | `lib.nixosSystem` | ホスト別のシステム |
 | `formatter.<system>` | `nixfmt-tree` | Nix ファイルの整形 |
-| `checks.<system>` | 書式と shellcheck。特定システムでホスト構築を追加 | 検査。詳しくは [検査仕様](automation.md#checks) |
+| `checks.<system>` | 書式・シェル・ワークフローと導入スクリプトの検査。特定システムでホスト構築を追加 | [検査の詳細](automation.md#checks) |
 
 `default` の選択は [common.nix](../../packages/common.nix)、[fonts.nix](../../packages/fonts.nix)、[shell-plugins.nix](../../packages/shell-plugins.nix) にある。
 編集出力の内容は [編集ラッパー](editor.md#wrapper)、言語別出力は [言語支援](editor.md#languages) を参照。
 
 <a id="resources"></a>
-## プラグイン資源をどのパスで公開する？
+## シェルプラグインとテーマの配置
 
 実装：[shell-plugins.nix](../../packages/shell-plugins.nix)、[nix-share](../../home/.chezmoitemplates/nix-share)。
 
@@ -59,7 +58,7 @@ chezmoi は NixOS なら `/run/current-system/sw/share/dotfiles`、その他な�
 プラグインのソースや版を、テンプレートから直接取得する処理はない。
 
 <a id="nixos"></a>
-## NixOS のどのモジュールが何を決める？
+## NixOS のモジュール
 
 | 定義 | 入力・作用 |
 |---|---|
@@ -79,18 +78,86 @@ Docker は rootless だけを有効にし、`DOCKER_HOST` をユーザーのソ�
 GC とブート世代の保持は [整理の仕様](automation.md#cleanup) を参照。
 
 <a id="platforms"></a>
-## OS 管理の道具との境界は？
+## OS 側で管理するパッケージ
 
 | 対象 | 選定元 | 境界 |
 |---|---|---|
 | Windows | [windows.winget](../../packages/windows.winget) | winget の構成形式。Unix と同じ版への固定は行わない |
 | Debian 系 GUI | [debian-gui.txt](../../packages/debian-gui.txt) | 1 行 1 パッケージ。空行・コメントを除いて apt に渡す |
-| Chrome の Debian 系導入 | [導入手順](../../SETUP.md#linux-gui) | 公式 amd64 の `.deb`。一覧ファイルの apt パッケージとは別 |
-| PowerShell のプロンプト | [Windows 手順](../../SETUP.md#windows) | Gallery のモジュール。winget に含めない |
+| Chrome の Debian 系導入 | [導入手順](../install.md#linux-gui) | 公式 amd64 の `.deb`。一覧ファイルの apt パッケージとは別 |
+| PowerShell のプロンプト | [Windows 手順](../install.md#windows) | Gallery のモジュール。winget に含めない |
 | macOS の GUI・システム | OS 側 | nix-darwin は未構成 |
 
 OS パッケージ・bootstrap インストーラ・外部のリポジトリまで、flake の lock の保証を広げない。
 
 ホストの AI ツールは OpenCode。Linux は Nix、Windows は winget の Anomaly.OpenCode で導入する。
-Linux では隔離起動用の `opencode-safe` も共通パッケージに含める。
-利用できる範囲と制限は [安全な起動](../../SETUP.md#security) を参照。
+ホストのユーザー権限で実行するため、[利用時の注意](../security.md#opencode) を確認してください。
+
+<a id="placement"></a>
+## chezmoi の配置規則
+
+配置元は [.chezmoiroot](../../.chezmoiroot) が指定する `home/` です。
+パッケージ定義、NixOS モジュール、文書はホームへコピーしません。
+
+| ソース | 配置先 |
+|---|---|
+| `home/dot_gitconfig.tmpl` | `~/.gitconfig` |
+| `home/dot_profile`、`dot_bash_profile`、`dot_bashrc`、`dot_zshenv` | ホーム直下の対応するドットファイル |
+| `home/dot_local/` | `~/.local/`。内部の `dot_*` も変換 |
+| `home/dot_tmux.conf.tmpl` | `~/.tmux.conf` |
+| `home/dot_config/alacritty/`、`lsd/`、`fontconfig/` | `~/.config/` の対応ディレクトリ |
+| `home/dot_config/mozc/ibus_config.textproto` | Linux の `~/.config/mozc/ibus_config.textproto` |
+| `home/dot_config/symlink_nvim.tmpl` | クローン内の `nvim/` を指す `~/.config/nvim` のリンク |
+| `home/dot_icons/` | Linux の `~/.icons/` |
+| `home/Documents/PowerShell/` または `home/OneDrive/Documents/PowerShell/` | 対応する Windows の Documents 配下 |
+
+`dot_` は先頭の `.`、`.tmpl` はテンプレート、`symlink_` はリンク属性として扱います。
+Neovim のリンク先を編集するとリポジトリも直接変わります。
+ロックの更新も同様で、実行ファイルを切り替える前に新しい設定が見える場合があります。
+
+<a id="templates"></a>
+### テンプレートの入力
+
+| 入力 | 用途 |
+|---|---|
+| `.chezmoi.os` | Windows・Darwin・Linux の分岐 |
+| `.chezmoi.osRelease.id` | Linux 内での NixOS の識別 |
+| `.chezmoi.homeDir` | ホームディレクトリに依存するパス |
+| `.chezmoi.sourceDir` | 配置元 `home/` を基準にしたクローン内の参照 |
+| `documentsDir` | Windows の PowerShell 配置先 |
+
+[.chezmoitemplates/](../../home/.chezmoitemplates/) は他のテンプレートから参照する共通部品です。
+通常ファイルとして配置されるものではありません。
+
+<a id="initialization"></a>
+### chezmoi 自身の設定
+
+[.chezmoi.toml.tmpl](../../home/.chezmoi.toml.tmpl) は `chezmoi init` 時に評価されます。
+編集は `nvim`、マージは `nvim -d` に Destination・Source・Target を渡し、
+差分表示のページャは `delta` に設定します。
+Windows では Documents の検出結果も保存します。
+
+<a id="filters"></a>
+### OS 別の除外
+
+実装は [.chezmoiignore](../../home/.chezmoiignore) です。
+除外は配置を制御するもので、すでにあるファイルをすべて削除するものではありません。
+
+| 対象 | 配置しないもの |
+|---|---|
+| Windows | `.tmux.conf`、`.local/`、`.config/`、`.icons/`、Unix のホーム直下シェル設定 |
+| Unix | Windows 用 Documents/PowerShell と OneDrive 側 |
+| NixOS | ユーザーの `.config/fontconfig/` |
+| macOS | `.config/fontconfig/`、`.config/mozc/`、`.icons/` |
+
+<a id="windows"></a>
+### Windows の Documents
+
+`chezmoi init` は `powershell.exe` をプロファイルなし・非対話で起動し、
+`MyDocuments` と `UserProfile` を取得します。
+Documents がホーム配下なら相対パスへ変換し、区切りを `/` にします。
+
+対応する配置先は `Documents` と `OneDrive/Documents` です。
+通常側と OneDrive 側のうち、一方だけを配置します。
+未対応の場所ではエラーを出します。Documents の場所を後から変えた場合は、
+過去の検出結果が自動で変わらないため、`chezmoi init` を再実行してください。

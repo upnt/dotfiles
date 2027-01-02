@@ -2,71 +2,53 @@
 
 [![CI](https://github.com/upnt/dotfiles/actions/workflows/ci.yml/badge.svg)](https://github.com/upnt/dotfiles/actions/workflows/ci.yml)
 
-Dotfiles は、シェルやエディタなど、普段使う道具の設定ファイルです。
-このリポジトリでは、その設定と必要なパッケージを管理し、**使い慣れた操作環境と、プロジェクトごとの開発環境を分けて用意します。**
+シェル、端末、Neovim などの個人設定と、普段使うパッケージを管理しています。
+Unix のパッケージは Nix、Windows は winget で導入し、設定ファイルは chezmoi で配置します。
 
-## Usage
+個人用の設定です。そのまま使う場合も、Git の名前・メールアドレス、リポジトリの保存先、
+NixOS のホスト設定は自分の環境に合わせて変更してください。
 
-自分の OS の手順に沿って、必要な道具を導入し、設定を配置します。
+## インストール
 
-[NixOS](SETUP.md#nixos) · [Linux](SETUP.md#linux) · [macOS](SETUP.md#macos) · [Windows](SETUP.md#windows)
+[NixOS](docs/install.md#nixos) · [Linux](docs/install.md#linux) · [macOS](docs/install.md#macos) · [Windows](docs/install.md#windows)
 
-導入後は通常どおり端末やエディタを使えます。
-リポジトリを選んで作業するには `tm`、設定を自分好みに変えるには [設定の編集手順](SETUP.md#edit-config) を使います。
-新しい版を取り込むときは [更新手順](SETUP.md#update) を参照してください。
-
-## 特徴
-
-### プロジェクトを切り替えても、操作はいつものまま
-
-言語やビルド道具はプロジェクトの環境に置き、キー操作や見た目は個人の編集設定として共通に使います。
-プロジェクトごとにホストの言語を入れ替えたり、個人のエディタのためにチームの開発イメージを変えたりせずに済む構成を目指しています。
-
-[環境を分ける理由](DESIGN.md#separation) · [開発環境へ編集環境を接続する仕組み](docs/project.md#connection)
-
-開発環境の接続は準備中です。現在の [対応状況](CONFIGURATION.md#status) を確認してください。
-
-### 道具と設定を、同じ宣言から用意できる
-
-Unix のパッケージは Nix、Windows は winget で選び、chezmoi で個人設定を配置します。
-何を導入し、どこへ設定するかがリポジトリに残るので、別のマシンを準備するときも、手作業で設定を集め直す必要が減ります。
-OS 固有の GUI・ドライバ・認証などは別に管理します。
-
-[パッケージの導入](docs/environment.md#packages) · [設定ファイルの配置](docs/environment.md#placement)
-
-### 更新する内容と、適用するタイミングを選べる
-
-Nix と Neovim プラグインの版はロックファイルに記録し、更新 PR でまとめて確認します。
-マージしただけではマシンを更新せず、各マシンで適用するタイミングを決められます。
-ただし、設定・実行ファイル・作業データが一括で切り替わるわけではありません。
-
-[版を記録・更新する仕組み](docs/environment.md#versions) · [更新と復旧](SETUP.md#update)
-
-## 構成
-
-普段の操作はホストに、コードを実行する条件はプロジェクトに置きます。
-個人の編集設定を両方で使うことで、開発環境が違っても操作の習慣を保ちます。
-
-| 環境 | 主に設定するもの |
+| OS | 管理しているもの |
 |---|---|
-| [ホストの操作環境](docs/host.md) | シェル、端末、フォント、Git、リポジトリ選択 |
-| [個人の編集環境](docs/editor.md) | エディタの見た目・キー、検索、構文解析、言語支援 |
-| [プロジェクトの開発環境](docs/project.md) | 実行環境と編集環境の接続。言語・依存・ビルド条件は各プロジェクトで宣言 |
+| NixOS | システム、GNOME、共通パッケージ、個人設定 |
+| その他の Linux | Nix のパッケージと個人設定。Debian 系の GUI は apt |
+| macOS（Apple Silicon） | Nix のパッケージと個人設定。システムと GUI アプリは別途導入 |
+| Windows | winget のパッケージと Git・PowerShell の設定。Neovim の設定は未対応 |
 
-これらの [パッケージ・配置・更新を管理する構成](CONFIGURATION.md) も用意しています。
-各ページから、動作の説明、設定の編集先、詳細仕様へ進めます。
+Intel Mac は現在の nixpkgs がサポートしていません。
+開発コンテナへエディタを接続する機能は開発中です。
+
+## 主な設定
+
+- **シェル**：Unix は zsh と pure、Windows は PowerShell と pure-pwsh。fzf による履歴検索など。
+- **リポジトリ操作**：ghq で管理し、`tm` で選択。Unix ではリポジトリごとの tmux セッションを開きます。
+- **エディタ**：Neovim、Monokai Pro、tree-sitter、fzf-lua。言語サーバーは実行ファイルがある環境で有効になります。
+- **Git**：delta による差分表示、GitHub CLI、lazygit。
+- **AI**：OpenCode。
+- **デスクトップ**：NixOS の GNOME と Mozc。Alacritty と UDEV Gothic の表示設定。
+
+## ドキュメント
+
+- [使い方](docs/usage.md) — リポジトリ選択、編集、AI、日本語入力
+- [カスタマイズ](docs/configuration.md) — 設定の編集・適用、パッケージの追加
+- [更新と復旧](docs/updating.md) — ロックの更新、マシンへの適用、ロールバック
+- [安全な利用](docs/security.md) — AI の隔離、認証情報、ディスク暗号化
+- [設計方針](docs/design.md) — ホストとプロジェクトを分ける理由、開発中の構成
+- [開発・保守](docs/contributing.md) — 検査コマンドと文書の更新
+
+## スクリーンショット
+
+画像は外観の参考です。現在の設定と異なる場合があります。
 
 <details>
-<summary>外観</summary>
-
-### Linux
+<summary>Linux / Windows</summary>
 
 ![Linux の操作環境](images/linux_ui.png)
 
-### Windows
-
 ![Windows の操作環境](images/windows_ui.png)
-
-画像は外観の参考です。
 
 </details>
