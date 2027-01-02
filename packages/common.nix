@@ -43,8 +43,8 @@ with pkgs;
   # 自作のコマンド（packages/<名前>/）
   (callPackage ./tm { })
 
-  # AI（unfree。packages/unfree.nix で許可している）
-  claude-code
+  # AI
+  opencode
 ]
 ++ lib.optionals stdenv.hostPlatform.isLinux [
   xsel

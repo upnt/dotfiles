@@ -108,6 +108,6 @@ properties:
       directives: { description: ghq }
       settings: { id: x-motemen.ghq, source: winget }
     - resource: Microsoft.WinGet.DSC/WinGetPackage
-      id: claude-code
-      directives: { description: Claude Code }
-      settings: { id: Anthropic.ClaudeCode, source: winget }
+      id: opencode
+      directives: { description: OpenCode }
+      settings: { id: Anomaly.OpenCode, source: winget }

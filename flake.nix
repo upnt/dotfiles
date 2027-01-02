@@ -36,6 +36,11 @@
       # 書式と shellcheck の検査（`nix flake check`）。シェルの設定ファイルは chezmoi が置くもののうち
       # テンプレートでないもの。テンプレート（*.tmpl）と zsh の設定は shellcheck にかけられない。
       lintChecks = pkgs: {
+        workflows = pkgs.runCommand "check-workflows" { nativeBuildInputs = [ pkgs.actionlint ]; } ''
+          cd ${./.}
+          actionlint -shellcheck= .github/workflows/*.yml
+          touch $out
+        '';
         format = pkgs.runCommand "check-format" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
           cd ${./.}
           # hardware-configuration.nix は nixos-generate-config が作ったまま置く（整形しない）
@@ -48,6 +53,10 @@
           shellcheck -e SC1091 dot_profile dot_bashrc dot_bash_profile \
             dot_local/env.sh dot_local/aliases.sh \
             dot_local/bash/dot_profile dot_local/bash/dot_bashrc
+          shellcheck ${./scripts/install-nix.sh} ${./scripts/install-chrome-debian.sh}
+          shellcheck ${./scripts/test-installers.sh}
+          cd ${./.}
+          sh scripts/test-installers.sh
           touch $out
         '';
       };
@@ -73,18 +82,24 @@
     in
     {
       # NixOS 以外（他の Linux / macOS）で `nix profile add` して使う共通パッケージ
-      packages = forAllSystems (pkgs: {
-        default = pkgs.buildEnv {
-          name = "dotfiles-common";
-          paths =
-            import ./packages/common.nix pkgs
-            ++ import ./packages/fonts.nix pkgs
-            ++ [ (import ./packages/shell-plugins.nix pkgs) ];
-        };
+      packages = forAllSystems (
+        pkgs:
+        {
+          default = pkgs.buildEnv {
+            name = "dotfiles-common";
+            paths =
+              import ./packages/common.nix pkgs
+              ++ import ./packages/fonts.nix pkgs
+              ++ [ (import ./packages/shell-plugins.nix pkgs) ];
+          };
 
-        # エディタの層（DESIGN.md）。共通パッケージにも含まれる
-        editor = pkgs.callPackage ./packages/editor { };
-      });
+          # エディタの層（docs/design.md）。共通パッケージにも含まれる
+          editor = pkgs.callPackage ./packages/editor { };
+
+        }
+        # 言語サーバー（lsp-<言語>）。コンテナの中でだけ使う
+        // import ./packages/lsp.nix pkgs
+      );
 
       # NixOS: `sudo nixos-rebuild switch --flake .`（ホスト名で自動的に選ばれる）
       nixosConfigurations = lib.mapAttrs mkHost hosts;

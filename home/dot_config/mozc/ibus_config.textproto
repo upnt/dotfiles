@@ -1,0 +1,29 @@
+# Mozc は起動時からひらがな入力にする。キーボード配列は OS の設定を引き継ぐ。
+engines {
+  name: "mozc-jp"
+  longname: "Mozc"
+  layout: "default"
+  rank: 80
+  symbol: "あ"
+}
+engines {
+  name: "mozc-on"
+  longname: "Mozc:あ"
+  layout: "default"
+  rank: 99
+  symbol: "あ"
+  composition_mode: HIRAGANA
+}
+engines {
+  name: "mozc-off"
+  longname: "Mozc:A_"
+  layout: "default"
+  rank: 99
+  symbol: "A"
+  composition_mode: DIRECT
+}
+active_on_launch: true
+mozc_renderer {
+  enabled: true
+  compatible_wayland_desktop_names: "GNOME"
+}
